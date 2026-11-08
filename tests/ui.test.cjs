@@ -123,12 +123,12 @@ test('cambiar de vista descarta respuestas pendientes y desmonta el tráiler', a
 });
 
 test('las siete vistas del único index montan sus plantillas reales con Vue', async t => {
-  for (const name of ['index.html', 'catalogo.html', 'pelicula.html', 'carrito.html', 'mi-club.html', 'favoritos.html', 'ayuda.html']) {
+  for (const name of ['index.html', 'catalogo.html', 'pelicula.html', 'carrito.html', 'mi-club.html', 'favoritos.html', 'ayuda.html', 'cuenta.html']) {
     const ui = await openPage(t, name);
     assert.equal(ui.doc.querySelectorAll('h1').length, 1, name);
     assert.equal(ui.doc.querySelector('#app').hasAttribute('v-cloak'), false, name);
     assert.ok(!ui.doc.querySelector('#app').textContent.includes('{{'), name);
-    assert.equal(ui.doc.querySelectorAll('.primary-nav a').length, 5, name);
+    assert.equal(ui.doc.querySelectorAll('.primary-nav a').length, 6, name);
   }
 });
 

@@ -13,6 +13,7 @@
     <script src="js/domain.js" defer></script>
     <script src="js/store.js" defer></script>
     <script src="js/api.js" defer></script>
+    <script src="js/remote-store.js" defer></script>
     <script src="js/main.js" defer></script>
   </head>
   <body class="page-index">
@@ -32,6 +33,7 @@
             <li><a href="#/catalogo" :aria-current="['catalogo', 'pelicula'].includes(page) ? 'page' : null">Catálogo</a></li>
             <li><a href="#/favoritos" :aria-current="page === 'favoritos' ? 'page' : null">Favoritos</a></li>
             <li><a href="#/mi-club" :aria-current="page === 'mi-club' ? 'page' : null">Mi club</a></li>
+            <li><a href="#/cuenta" :aria-current="page === 'cuenta' ? 'page' : null">{{ user ? 'Mi cuenta' : 'Entrar al club' }}</a></li>
             <li><a href="#/ayuda" :aria-current="page === 'ayuda' ? 'page' : null">Ayuda</a></li>
           </ul>
         </nav>
@@ -40,10 +42,11 @@
         </a>
       </div>
     </header>
+    <div class="club-status container"><span><span class="status-dot" aria-hidden="true"></span>{{ sessionLoading ? 'Conectando con tu club…' : user ? 'Hola, ' + user.name + ' · Cuenta conectada' : 'Modo invitado · Tus datos quedan en este navegador' }}</span><a href="#/cuenta">{{ user ? 'Gestionar cuenta' : 'Hazlo tuyo →' }}</a></div>
 
       <div v-show="notice" class="container app-message" role="status" aria-live="polite">{{ notice }} <button type="button" @click="notice = ''" aria-label="Cerrar mensaje">Cerrar</button></div>
       <div v-if="storageWarning" class="container notice storage-notice" role="status">{{ storageWarning }}</div>
-    <main class="site-main" id="contenido" tabindex="-1">
+    <main class="site-main" id="contenido" tabindex="-1" :aria-busy="busy || sessionLoading">
       <template v-if="page === 'index'">
       <section class="hero container" id="inicio" aria-labelledby="inicio-titulo">
         <div class="hero__content">
@@ -55,6 +58,7 @@
             <a class="button button--text" href="#/mi-club" :aria-current="page === 'mi-club' ? 'page' : null">Conocer mi club</a>
           </div>
           <p class="hero__note">Descubre. Reserva. Vuelve a emocionarte.</p>
+          <div class="hero-facts"><span><strong>24</strong> historias elegidas</span><span><strong>01—30</strong> días a tu ritmo</span><span><strong>Tu club</strong> siempre contigo</span></div>
         </div>
         <figure class="hero__visual">
           <picture><img src="assets/images/sakila-cinema.png" width="1536" height="1024" alt="Sala de cine con butacas rojas e iluminación cálida" fetchpriority="high" decoding="async"></picture>
@@ -62,6 +66,23 @@
         </figure>
       </section>
       <div class="container"><aside class="notice notice--compact" aria-label="Disponibilidad del club"><span class="status-dot" aria-hidden="true"></span><p>Explora películas y organiza tus reservas por {{ money(policies.dailyRateCents) }} al día. Esta demostración no realiza cobros.</p><a href="#/ayuda" :aria-current="page === 'ayuda' ? 'page' : null">Saber más <svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></aside></div>
+      <section class="section container spotlight-section" aria-labelledby="spotlight-title">
+        <header class="section-heading section-heading--split"><div><p class="eyebrow">La selección Sakila</p><h2 id="spotlight-title">Grandes historias.<br>Una nueva obsesión.</h2></div><a class="text-link" href="#/catalogo">Ver toda la colección →</a></header>
+        <p v-if="loading" role="status">Preparando la selección de esta noche…</p>
+        <div v-else-if="error" class="notice notice--retry"><p>{{ error }}</p><button type="button" @click="loadMovies()">Reintentar</button></div>
+        <div v-else class="spotlight-grid">
+          <a v-for="(movie, index) in featuredMovies" :key="movie.id" :href="movieUrl(movie)" class="spotlight-card">
+            <span class="spotlight-number" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
+            <img v-if="movie.poster &amp;&amp; !imageErrors[movie.id]" :src="movie.poster" :alt="'Cartel de ' + movie.title" width="300" height="450" loading="lazy" @error="onImageError(movie.id)">
+            <span v-else class="poster-fallback">Sakila<br>Cartel no disponible</span>
+            <span class="spotlight-info"><strong>{{ movie.title }}</strong><small>{{ movie.year || 'Año no disponible' }} · {{ movie.genres[0] || 'Cine' }}</small></span>
+          </a>
+        </div>
+      </section>
+      <section v-if="state.favorites.length &amp;&amp; recommendations.length" class="section container" aria-labelledby="recomendaciones-titulo">
+        <header class="section-heading"><p class="eyebrow">Según los géneros de tus favoritos</p><h2 id="recomendaciones-titulo">Puede ser tu próxima favorita.</h2></header>
+        <div class="recommendation-grid"><a v-for="movie in recommendations" :key="movie.id" :href="movieUrl(movie)" class="recommendation-card"><span>{{ movie.genres.join(' · ') }}</span><h3>{{ movie.title }}</h3><small>{{ movie.year || 'Año no disponible' }} · Ver película →</small></a></div>
+      </section>
       <section class="section container" aria-labelledby="generos-titulo">
         <header class="section-heading section-heading--split">
           <div><p class="eyebrow">Para cada estado de ánimo</p><h2 id="generos-titulo">El cine, a tu manera.</h2></div>
@@ -92,6 +113,7 @@
         <header class="page-heading">
           <p class="eyebrow">Busca. Descubre. Encuentra.</p>
           <h1 id="catalogo-titulo">Una historia para cada noche.</h1>
+          <button class="button button--secondary surprise-button" type="button" @click="surpriseMe" :disabled="loading || !filteredMovies.length">✦ Sorpréndeme</button>
           <p>Explora por género, descubre un reparto o encuentra esa película de la que todos hablan.</p>
         </header>
         <div class="catalog-layout">
@@ -172,7 +194,7 @@
                     <dt>Clasificación</dt><dd>{{ movie.certification }}</dd>
                     <dt>Alquiler por día</dt><dd>{{ money(policies.dailyRateCents) }}</dd>
                   </dl>
-                  <p>{{ isRented(movie.id) ? 'Tienes un alquiler activo de esta película.' : isInCart(movie.id) ? 'Ya está en tu carrito.' : 'Disponible para reservar.' }}</p>
+                  <p>{{ availabilityLabel(movie) }}</p>
                   <div class="movie-card__actions">
                     <a class="button button--secondary" :href="movieUrl(movie)">Ver ficha y alquiler</a>
                     <button type="button" :aria-pressed="isFavorite(movie.id)" :aria-label="(isFavorite(movie.id) ? 'Quitar de favoritos: ' : 'Guardar en favoritos: ') + movie.title" @click="toggleFavorite(movie)">{{ isFavorite(movie.id) ? 'Quitar de favoritos' : 'Guardar en favoritos' }}</button>
@@ -222,7 +244,7 @@
             <dt>Idioma original</dt><dd id="detalle-idioma">{{ currentMovie.language || 'No disponible' }}</dd>
             <dt>Tarifa por día</dt><dd id="detalle-tarifa">{{ money(policies.dailyRateCents) }}</dd>
             <dt>Plazo de préstamo</dt><dd id="detalle-plazo">De {{ policies.minDays }} a {{ policies.maxDays }} días</dd>
-            <dt>Disponibilidad</dt><dd id="detalle-disponibilidad">{{ isRented(currentMovie.id) ? 'Ya tienes un alquiler activo.' : isInCart(currentMovie.id) ? 'Añadida a tu carrito.' : 'Disponible para reservar.' }}</dd>
+            <dt>Disponibilidad</dt><dd id="detalle-disponibilidad">{{ availabilityLabel(currentMovie) }}</dd>
           </dl>
           <section aria-labelledby="sinopsis-titulo"><h3 id="sinopsis-titulo">Sinopsis</h3><p id="detalle-sinopsis">{{ currentMovie.overview || 'Sinopsis no disponible.' }}</p></section>
           <section aria-labelledby="reparto-titulo">
@@ -310,7 +332,7 @@
           </template>
       <template v-if="page === 'mi-club'">
       <section class="member section container" id="mi-club" aria-labelledby="club-titulo">
-        <header class="page-heading"><p class="eyebrow">Bienvenido a tu espacio</p><h1 id="club-titulo">Tu vida entre películas.</h1><p>Tus alquileres, tus próximas devoluciones y todas las historias que ya disfrutaste.</p></header>
+        <header class="page-heading"><p class="eyebrow">Bienvenido a tu espacio</p><h1 id="club-titulo">Tu vida entre películas.</h1><p>Tus alquileres, tus próximas devoluciones y todas las historias que ya disfrutaste.</p><button type="button" class="button button--secondary" @click="downloadHistory" :disabled="!state.rentals.length">Descargar mi historial ↓</button></header>
         <nav class="member-nav" aria-label="Secciones del socio"><ul><li><a href="#/mi-club?seccion=pendientes">Pendientes de devolución</a></li><li><a href="#/mi-club?seccion=historial">Historial de alquileres</a></li><li><a href="#/mi-club?seccion=multas">Multas simuladas</a></li><li><a href="#/favoritos" :aria-current="page === 'favoritos' ? 'page' : null">Mis favoritos</a></li></ul></nav>
         <dl class="member-summary" aria-label="Resumen de actividad">
           <div class="stat-card"><dt>Alquileres activos</dt><dd><output id="socio-alquileres">{{ activeRentals.length }}</output></dd></div>
@@ -406,6 +428,34 @@
         </ul>
       </section>
           </template>
+      <template v-if="page === 'cuenta'">
+        <section class="container section account-layout" aria-labelledby="cuenta-titulo">
+          <div class="account-story"><p class="eyebrow">Más que una lista de películas</p><h1 id="cuenta-titulo">Tu nombre.<br>Tu butaca.<br><em>Tu club.</em></h1><p>Guarda tus próximas historias y encuentra tus alquileres al volver. Un espacio para tu forma de vivir el cine.</p><div class="membership-card"><span>SAKILA / CINE CLUB</span><strong>{{ user ? user.name : 'La siguiente historia es tuya.' }}</strong><small>{{ user ? 'SOCIO · CUENTA CONECTADA' : 'DESCUBRE · GUARDA · DISFRUTA' }}</small></div></div>
+          <div class="account-panel">
+            <p v-if="sessionLoading" role="status">Comprobando tu sesión…</p>
+            <template v-else-if="user">
+              <p class="eyebrow">Bienvenido de vuelta</p><h2>{{ user.name }}</h2><p class="account-email">{{ user.email }}</p>
+              <dl class="account-stats"><div><dt>En tu lista</dt><dd>{{ state.favorites.length }}</dd></div><div><dt>En préstamo</dt><dd>{{ activeRentals.length }}</dd></div><div><dt>Historias vividas</dt><dd>{{ completedRentals.length }}</dd></div></dl>
+              <a class="button button--primary" href="#/mi-club">Ir a mis alquileres →</a>
+              <div v-if="guestItems" class="import-panel"><h3>Trae tu selección contigo</h3><p>Puedes incorporar el carrito y los favoritos de invitado a esta cuenta. Los préstamos de demostración no se importan.</p><button type="button" @click="importGuest" :disabled="busy || authBusy">Incorporar mi selección</button></div>
+              <button type="button" class="logout-button" @click="logout" :disabled="busy || authBusy">Cerrar sesión</button>
+            </template>
+            <template v-else>
+              <div class="auth-tabs" role="group" aria-label="Acceso al club"><button type="button" :aria-pressed="authMode === 'login'" @click="authMode = 'login'" :disabled="authBusy">Iniciar sesión</button><button type="button" :aria-pressed="authMode === 'register'" @click="authMode = 'register'" :disabled="authBusy">Crear cuenta</button></div>
+              <h2>{{ authMode === 'login' ? 'Tu próxima sesión empieza aquí.' : 'Hazte un lugar en el club.' }}</h2>
+              <form @submit.prevent="authenticate" class="account-form">
+                <fieldset :disabled="authBusy || !accountReady"><legend class="sr-only">Datos de acceso</legend>
+                  <div class="form-field" v-if="authMode === 'register'"><label for="socio-nombre">Tu nombre</label><input id="socio-nombre" v-model.trim="auth.name" autocomplete="name" minlength="2" maxlength="80" required></div>
+                  <div class="form-field"><label for="socio-email">Correo electrónico</label><input id="socio-email" v-model.trim="auth.email" type="email" autocomplete="email" maxlength="254" placeholder="tu@correo.com" required></div>
+                  <div class="form-field"><label for="socio-password">Contraseña</label><input id="socio-password" v-model="auth.password" type="password" :autocomplete="authMode === 'register' ? 'new-password' : 'current-password'" minlength="10" maxlength="128" aria-describedby="password-hint" required><small id="password-hint">Entre 10 y 128 caracteres.</small></div>
+                  <button class="button button--primary" type="submit">{{ authBusy ? 'Conectando…' : authMode === 'login' ? 'Entrar al club →' : 'Crear mi cuenta →' }}</button>
+                </fieldset>
+              </form><p class="account-footnote">Sin cobros reales. Tu cuenta conserva tus selecciones y alquileres en el servidor del club.</p>
+            </template>
+            <p v-if="accountMessage" class="notice account-notice" role="status">{{ accountMessage }}</p>
+          </div>
+        </section>
+      </template>
       <template v-if="page === 'ayuda'">
       <section class="help section container" id="ayuda" aria-labelledby="ayuda-titulo">
         <header class="page-heading"><p class="eyebrow">Estamos para orientarte</p><h1 id="ayuda-titulo">Todo listo para tu próxima sesión.</h1><p>Conoce el club y encuentra respuestas antes de elegir tu primera película.</p></header>
@@ -418,7 +468,8 @@
             <details class="help-item"><summary>¿Guardar en favoritos equivale a reservar?</summary><p>No. Los favoritos son tu lista de películas de interés. La reserva se realiza únicamente al confirmar las películas del <a href="#/carrito" :aria-current="page === 'carrito' ? 'page' : null">carrito</a>.</p></details>
             <details class="help-item"><summary>¿Cómo registro una devolución?</summary><p>Entra a <a href="#/mi-club?seccion=pendientes">Pendientes de devolución</a> y pulsa «Registrar devolución» en la película correspondiente. El préstamo pasará al historial y cualquier recargo dejará de aumentar.</p></details>
             <details class="help-item"><summary>¿Cómo funcionan las multas simuladas?</summary><p>Se añaden {{ money(policies.lateFeeCents) }} por cada día de calendario posterior a la fecha límite. Las fechas se calculan con la hora de Bolivia. El día de vencimiento no genera recargo.</p></details>
-            <details class="help-item"><summary>¿Dónde se guarda mi actividad?</summary><p>El carrito, los favoritos y los alquileres se guardan en este navegador y dispositivo. Si borras los datos del sitio, cambias de navegador o usas navegación privada, tu actividad puede no conservarse. Si no se puede guardar, el club te mostrará un aviso.</p></details>
+            <details class="help-item"><summary>¿Dónde se guarda mi actividad?</summary><p>Como invitado, la actividad se conserva en este navegador. Con una cuenta, tu carrito, favoritos y alquileres se guardan en el servidor PostgreSQL del club y los recuperas al iniciar sesión. Puedes incorporar tu selección de invitado desde Mi cuenta. Si la conexión falla, verás un aviso y no se confirmará una reserva sin guardarla.</p></details>
+            <details class="help-item"><summary>¿Hay ejemplares para todas las películas?</summary><p>Las cuentas comparten existencias: el servidor comprueba los ejemplares al confirmar la reserva. Añadir al carrito no aparta una copia. Una devolución libera el ejemplar. En modo invitado se utiliza disponibilidad simulada.</p></details>
             <details class="help-item"><summary>¿Esta demostración realiza cobros o reproduce películas completas?</summary><p>No. Sakila es un proyecto académico de gestión de alquileres. Las reservas y multas son simuladas, no hay pagos reales ni acceso a películas completas.</p></details>
           </div>
         </div>
