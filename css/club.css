@@ -66,3 +66,5 @@
   .hero-facts { gap: 1rem; }
 }
 @media (max-width:420px) { .spotlight-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.1rem; } .club-status { flex-wrap:wrap; gap:.35rem; } }
+
+.seat-grid {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.4rem;max-width:42rem;margin:1rem auto}.seat-grid button{padding:.5rem .1rem;min-width:0}.seat-grid button[aria-pressed="true"]{background:var(--color-primary);color:#101211}.cinema-screen{text-align:center;border-top:4px solid var(--color-primary);margin-top:2rem;padding:1rem;letter-spacing:.3em}

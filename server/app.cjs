@@ -1,3 +1,4 @@
+const cinema = require('./cinema.cjs');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -70,6 +71,7 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
           return send(res,200,{ user, configured:true, state:user ? await repo.getState(user.id) : null });
         }
         if (!pool) throw fail('Configura PostgreSQL para utilizar tu cuenta. Puedes explorar en modo invitado.',503);
+        if (pathname === '/api/funciones' && req.method === 'GET') return send(res,200,{ funciones:await cinema.list(pool) });
         if (pathname === '/api/catalog' && req.method === 'GET') {
           const result = await pool.query('SELECT m.metadatos AS movie, a.disponibles AS available FROM club.peliculas m JOIN club.disponibilidad a ON a.id=m.id ORDER BY m.titulo');
           return send(res,200,{ movies:result.rows.map(row=>row.movie), availability:Object.fromEntries(result.rows.map(row=>[row.movie.id,row.available])) });
@@ -114,6 +116,7 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
         }
         const user = await session(req);
         if (!user) throw fail('Tu sesión terminó. Vuelve a iniciar sesión.',401);
+        if(pathname === '/api/entradas') return send(res,200,await cinema.reserve(pool,user,body));
         const match = /^\/api\/actions\/([a-zA-Z]+)$/.exec(pathname);
         if (!match) throw fail('Recurso no encontrado.',404);
         return send(res,200,await repo.mutate(user.id,match[1],body));

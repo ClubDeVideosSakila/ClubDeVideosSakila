@@ -34,6 +34,7 @@
   const app = Vue.createApp({
     data() {
       return {
+        funciones: [], funcionId: "", asientos: [], entradasMensaje: "", enviarCorreo: false,
         page,
         user: null,
         accountReady: false,
@@ -138,6 +139,25 @@
       totalPages(value) { this.pageNumber = Math.min(this.pageNumber, value); }
     },
     methods: {
+      async cargarFunciones() {
+        if (!window.SakilaRemote) return;
+        try { this.funciones=(await window.SakilaRemote.request('funciones')).funciones; this.asientos=[]; this.entradasMensaje=this.funciones.length ? '' : 'No hay funciones programadas por el momento.'; }
+        catch { this.entradasMensaje='No se pudieron cargar las funciones. Comprueba el servidor y PostgreSQL.'; }
+      },
+      elegirAsiento(asiento) {
+        if(this.asientos.includes(asiento)) this.asientos=this.asientos.filter(s=>s!==asiento);
+        else if(this.asientos.length<6) this.asientos.push(asiento);
+      },
+      async reservarAsientos() {
+        if(this.busy || !this.user || !this.asientos.length) return;
+        this.busy=true;
+        try {
+          const result=await window.SakilaRemote.request('entradas',{funcion:this.funcionId,asientos:this.asientos,correo:this.enviarCorreo},this.user.id);
+          await this.cargarFunciones();
+          this.entradasMensaje='Reserva confirmada. Referencias: '+result.tickets.join(', ')+' · Correo: '+result.correo;
+        } catch(error) { this.entradasMensaje=error.message; }
+        finally { this.busy=false; }
+      },
       switchStore(next) {
         unsubscribe?.();
         store = next;
@@ -211,6 +231,7 @@
         });
       },
       syncRoute(initialLoad = false) {
+        if (readRoute().page === 'mi-club') this.cargarFunciones();
         const route = readRoute();
         const changed = this.page !== route.page || this.movieId !== (route.query.get("id") || "");
         if (changed || initialLoad) {
