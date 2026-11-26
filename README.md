@@ -2,6 +2,12 @@
 
 Aplicación de una sola página (`index.html`) con Vue 3.5.45, HTML y CSS modular. El catálogo consulta 24 películas reales mediante la API pública de Cinemeta. No necesita claves ni un proceso de compilación.
 
+## PostgreSQL y cuentas
+
+Consulta [la guía de instalación](database/LEEME.md). Ejecuta primero [crear-base.sql](database/crear-base.sql) y luego [sakila.sql](database/sakila.sql) dentro de la base `sakila_club`. Copia `.env.example` a `.env`, configura tu conexión y ejecuta `npm start`.
+
+El backend Node.js guarda socios, sesiones, carrito, favoritos y alquileres en PostgreSQL. Incluye existencias compartidas, reservas transaccionales, contraseñas con scrypt, cookies HttpOnly y comprobación de origen. El modo invitado sigue disponible sin configurar PostgreSQL.
+
 ## Abrir el proyecto
 
 Desde esta carpeta, ejecuta:
@@ -18,16 +24,21 @@ La navegación cambia las vistas sin recargar el documento. Puedes compartir enl
 
 - Búsqueda por título o reparto, géneros, clasificación disponible, orden y paginación.
 - Fichas con cartel, sinopsis, duración, reparto y tráiler cuando la fuente lo proporciona.
-- Favoritos, carrito editable y reservas guardados en este navegador.
+- Favoritos, carrito editable y reservas: locales para invitados y en PostgreSQL para socios.
+- Portada con carteles reales, recomendaciones por género de favoritos y selección sorpresa.
+- Cuenta de socio, importación de selecciones de invitado e historial descargable.
 - Devoluciones, historial y multas simuladas, con fechas de Bolivia.
 - Caché de metadatos durante 24 horas, reintentos y recuperación de datos ya descargados si falla la conexión.
 
-La política de demostración es **Bs 10 por día**, entre **1 y 30 días**. La multa es **Bs 5 por día calendario de retraso**. No hay pagos, autenticación ni sincronización entre dispositivos. La disponibilidad es una simulación local; no representa inventario de un negocio real.
+La política de demostración es **Bs 10 por día**, entre **1 y 30 días**. La multa es **Bs 5 por día calendario de retraso**. No hay pagos reales. En modo invitado, la disponibilidad y los datos son locales. Con una cuenta, el servidor comparte existencias y conserva la actividad para recuperarla al iniciar sesión desde otros navegadores que accedan al mismo servidor.
 
 Cinemeta puede entregar títulos y sinopsis en inglés y no siempre informa clasificación o idioma. Los datos ausentes se indican como no disponibles. El filtro por clasificación solo utiliza datos informados, sin asignar clasificaciones inventadas.
 
 ## Código
 
+- `server/`: servidor HTTP, autenticación y operaciones PostgreSQL.
+- `database/`: inicializador SQL con 24 películas y guía para pgAdmin.
+- `js/remote-store.js`: adaptador de la interfaz a las cuentas del servidor.
 - `js/domain.js`: precios, fechas, validaciones y normalización.
 - `js/store.js`: carrito, favoritos, reservas y persistencia.
 - `js/api.js`: consultas y caché de Cinemeta.

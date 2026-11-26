@@ -1,0 +1,1 @@
+CREATE DATABASE sakila_club WITH ENCODING 'UTF8' TEMPLATE template0;
