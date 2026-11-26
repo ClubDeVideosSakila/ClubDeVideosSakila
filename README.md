@@ -2,6 +2,8 @@
 
 Aplicación de una sola página (`index.html`) con Vue 3.5.45, HTML y CSS modular. El catálogo consulta 24 películas reales mediante la API pública de Cinemeta. No necesita claves ni un proceso de compilación.
 
+El proyecto es un club de alquiler de películas: catálogo, carrito, préstamos por días, devoluciones y favoritos. Los comprobantes de alquiler se descargan en PDF y su confirmación por correo utiliza [EmailJS](database/CORREO-ALQUILERES.md).
+
 ## PostgreSQL y cuentas
 
 Consulta [la guía de instalación](database/LEEME.md). Ejecuta primero [crear-base.sql](database/crear-base.sql) y luego [sakila.sql](database/sakila.sql) dentro de la base `sakila_club`. Copia `.env.example` a `.env`, configura tu conexión y ejecuta `npm start`.

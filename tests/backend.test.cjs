@@ -131,6 +131,7 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
       await app.toggleFavorite(movie);
       await app.addToCart(movie,4);
       assert.equal(app.state.cart.length,1);
+      app.customerEmail = 'prueba@example.test';
       await app.checkout();
       assert.equal(app.activeRentals.length,1);
       assert.equal(app.lastReservation.totalCents,4000);

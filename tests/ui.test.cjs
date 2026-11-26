@@ -77,7 +77,8 @@ test('navegación sin recarga, enlaces directos y recorrido atrás y adelante', 
   ui.app.addToCart(ui.app.currentMovie, 2);
   await navigate(ui, '#/carrito');
   assert.equal(ui.app.cartTotal, 2000);
-  ui.app.checkout();
+  ui.app.customerEmail = "prueba@example.test";
+  await ui.app.checkout();
   await navigate(ui, '#/mi-club?seccion=pendientes');
   assert.equal(ui.doc.activeElement.id, 'pendientes');
   assert.equal(ui.app.activeRentals.length, 1);
@@ -122,15 +123,19 @@ test('cambiar de vista descarta respuestas pendientes y desmonta el tráiler', a
   assert.deepEqual(ui.errors, []);
 });
 
-test('las siete vistas del único index montan sus plantillas reales con Vue', async t => {
-  for (const name of ['index.html', 'catalogo.html', 'pelicula.html', 'carrito.html', 'mi-club.html', 'favoritos.html', 'ayuda.html', 'cuenta.html']) {
+test('las nueve vistas del único index montan sus plantillas reales con Vue', async t => {
+  for (const name of ['index.html', 'catalogo.html', 'pelicula.html', 'carrito.html', 'mi-club.html', 'favoritos.html', 'ayuda.html', 'cuenta.html', 'admin.html']) {
     const ui = await openPage(t, name);
     assert.equal(ui.doc.querySelectorAll('h1').length, 1, name);
     assert.equal(ui.doc.querySelector('#app').hasAttribute('v-cloak'), false, name);
     assert.ok(!ui.doc.querySelector('#app').textContent.includes('{{'), name);
-    assert.equal(ui.doc.querySelectorAll('.primary-nav a').length, 6, name);
+    assert.equal(ui.doc.querySelectorAll('.primary-nav a').length, 7, name);
+    assert.equal(ui.doc.querySelectorAll('#app').length, 1, name);
+    assert.equal(ui.doc.querySelectorAll('main').length, 1, name);
+    assert.equal(ui.doc.querySelectorAll('.site-header').length, 1, name);
   }
 });
+
 
 test('búsqueda por reparto y género, clasificación y limpiar filtros funcionan', async t => {
   const ui = await openPage(t, 'catalogo.html');
@@ -175,6 +180,7 @@ test('favoritos, ficha, carrito, reserva, recarga y devolución conservan los da
   input(cart, '#dias-tt0111161', '2');
   await cart.settle();
   assert.equal(cart.app.cartTotal, 2000);
+  cart.app.customerEmail = 'prueba@example.test';
   cart.doc.querySelector('#formulario-carrito').dispatchEvent(new cart.w.Event('submit', { bubbles: true, cancelable: true }));
   await cart.settle();
   assert.equal(cart.app.cartCount, 0);

@@ -19,10 +19,9 @@
     "mi-club": "Mi club",
     favoritos: "Favoritos",
     ayuda: "Ayuda",
-    admin: "Administración"
+    admin: "Administración", cuenta: "Mi cuenta"
   };
 
-  const titles = { index: "Inicio", catalogo: "Catálogo", pelicula: "Película", carrito: "Mi carrito", "mi-club": "Mi club", favoritos: "Favoritos", ayuda: "Ayuda", cuenta: "Mi cuenta" };
   function readRoute() {
     const [path, search = ""] = window.location.hash.replace(/^#\/?/, "").split("?");
     const page = path === "inicio" || !Object.hasOwn(titles, path) ? "index" : path;
@@ -54,9 +53,6 @@
     storage = null;
   }
 
-  const store = window.SakilaStore.createStore(storage);
-
-  try { storage = window.localStorage; } catch { storage = null; }
   const localStore = window.SakilaStore.createStore(storage);
   let store = localStore;
   let unsubscribe;
@@ -69,7 +65,6 @@
   const app = Vue.createApp({
     data() {
       return {
-        funciones: [], funcionId: "", asientos: [], entradasMensaje: "", enviarCorreo: false,
         page,
         user: null,
         accountReady: false,
@@ -219,11 +214,6 @@
       },
 
       checkoutInvalid() {
-        return !this.cartCount ||
-          this.state.cart.some(item =>
-            !this.validDays(this.cartDays[item.movie.id] ?? item.days) ||
-            this.isRented(item.movie.id)
-          );
         return this.busy || this.sessionLoading || !this.cartCount || this.state.cart.some(item => !this.validDays(this.cartDays[item.movie.id] ?? item.days) || this.isRented(item.movie.id));
       },
 
@@ -308,25 +298,6 @@
     },
 
     methods: {
-      async cargarFunciones() {
-        if (!window.SakilaRemote) return;
-        try { this.funciones=(await window.SakilaRemote.request('funciones')).funciones; this.asientos=[]; this.entradasMensaje=this.funciones.length ? '' : 'No hay funciones programadas por el momento.'; }
-        catch { this.entradasMensaje='No se pudieron cargar las funciones. Comprueba el servidor y PostgreSQL.'; }
-      },
-      elegirAsiento(asiento) {
-        if(this.asientos.includes(asiento)) this.asientos=this.asientos.filter(s=>s!==asiento);
-        else if(this.asientos.length<6) this.asientos.push(asiento);
-      },
-      async reservarAsientos() {
-        if(this.busy || !this.user || !this.asientos.length) return;
-        this.busy=true;
-        try {
-          const result=await window.SakilaRemote.request('entradas',{funcion:this.funcionId,asientos:this.asientos,correo:this.enviarCorreo},this.user.id);
-          await this.cargarFunciones();
-          this.entradasMensaje='Reserva confirmada. Referencias: '+result.tickets.join(', ')+' · Correo: '+result.correo;
-        } catch(error) { this.entradasMensaje=error.message; }
-        finally { this.busy=false; }
-      },
       switchStore(next) {
         unsubscribe?.();
         store = next;
@@ -341,6 +312,7 @@
           const result = await window.SakilaRemote.request('session');
           this.accountReady = result.configured;
           this.user = result.user;
+          this.customerEmail = result.user?.email || '';
           if (result.user) this.switchStore(window.SakilaRemote.createStore(result.state, result.user.id));
           else if (!result.configured) this.accountMessage = 'Las cuentas estarán disponibles cuando conectes PostgreSQL. Puedes usar el modo invitado.';
         } catch { this.accountMessage = 'No se pudo conectar con el servidor de cuentas. El modo invitado sigue disponible.'; }
@@ -353,6 +325,7 @@
         try {
           const result = await window.SakilaRemote.request(this.authMode, this.auth);
           this.user = result.user;
+          this.customerEmail = result.user.email;
           this.auth.password = '';
           this.switchStore(window.SakilaRemote.createStore(result.state, result.user.id));
           this.accountMessage = 'Tu cuenta está conectada. Tus reservas se guardan en el club.';
@@ -365,6 +338,8 @@
         try {
           await window.SakilaRemote.request('logout', {}, this.user.id);
           this.user = null;
+          this.customerEmail = '';
+          this.emailStatus = '';
           this.switchStore(localStore);
           this.accountMessage = 'Sesión cerrada. Has vuelto a tus datos de invitado.';
         } catch (error) { this.accountMessage = error.message; }
@@ -405,7 +380,6 @@
       },
 
       syncRoute(initialLoad = false) {
-        if (readRoute().page === 'mi-club') this.cargarFunciones();
         const route = readRoute();
 
         const changed =
@@ -437,10 +411,6 @@
           }
         }
 
-        if ((changed || initialLoad) && ["catalogo", "pelicula"].includes(this.page)) {
-          this.loadMovies(false);
-        }
-
         if ((changed || initialLoad) && ["index", "catalogo", "pelicula"].includes(this.page)) this.loadMovies(false);
         const section = route.query.get("seccion");
 
@@ -456,14 +426,6 @@
       money: D.formatMoney,
       displayDate: D.formatDate,
       genreValue,
-
-      movieUrl(movie) {
-        return `#/pelicula?id=${encodeURIComponent(typeof movie === "string" ? movie : movie.id)}`;
-      },
-
-      moviePrice() {
-        return D.POLICY.dailyRateCents;
-      },
 
       movieUrl(movie) { return `#/pelicula?id=${encodeURIComponent(typeof movie === "string" ? movie : movie.id)}`; },
       moviePrice() { return D.POLICY.dailyRateCents; },
@@ -556,15 +518,6 @@
         this.storageWarning = store.getWarning();
       },
 
-      runAction(action, message) {
-        try {
-          const result = action();
-
-          this.notice =
-            typeof message === "function"
-              ? message(result)
-              : message;
-
       async runAction(action, message) {
         if (this.busy || this.sessionLoading || this.authBusy) return null;
         this.busy = true;
@@ -585,12 +538,6 @@
       toggleFavorite(movie) {
         const existed = this.isFavorite(movie.id);
 
-        this.runAction(
-          () => store.toggleFavorite(movie),
-          existed
-            ? `${movie.title} se quitó de favoritos.`
-            : `${movie.title} se guardó en favoritos.`
-        );
         return this.runAction(() => store.toggleFavorite(movie), existed ? `${movie.title} se quitó de favoritos.` : `${movie.title} se guardó en favoritos.`);
       },
 
@@ -601,9 +548,6 @@
         );
       },
 
-      updateCartDays(id, value) {
-        return this.runAction(() => store.addToCart(movie, days), `${movie.title} se añadió al carrito. Puedes revisar los días antes de reservar.`);
-      },
       async updateCartDays(id, value) {
         if (this.sessionLoading || this.authBusy || this.busy) return;
         this.cartDays[id] = value;
@@ -611,12 +555,6 @@
 
         if (!this.validDays(value)) return;
 
-        try {
-          store.updateDays(id, value);
-        } catch (error) {
-          this.notice = error.message;
-          this.acceptState(store.getState());
-        }
         try { await store.updateDays(id, value); }
         catch (error) { this.notice = error.message; this.acceptState(store.getState()); }
       },
@@ -639,7 +577,6 @@
         this.lastReservation = null;
       },
 
-      checkout() {
       async checkout() {
         if (this.checkoutInvalid) {
           this.notice = "Revisa el carrito: cada película necesita entre 1 y 30 días de préstamo.";
@@ -652,11 +589,6 @@
           this.notice = "Escribe un correo válido para recibir el comprobante.";
           return;
         }
-
-        const created = this.runAction(
-          () => store.checkout(),
-          "Reserva registrada. Consulta tus fechas de devolución en Mi club."
-        );
 
         const created = await this.runAction(() => store.checkout(), "Reserva registrada. Consulta tus fechas de devolución en Mi club.");
         if (!created) return;
@@ -739,6 +671,8 @@
             serviceId,
             templateId,
             {
+              to_email: email,
+              to_name: this.user?.name || 'Socio Sakila',
               correo_cliente: email,
               referencia: rentals[0].id,
               fecha: D.formatDate(rentals[0].startDate),
@@ -758,15 +692,6 @@
       },
 
       returnRental(id) {
-        this.runAction(
-          () => store.returnRental(id),
-          rental =>
-            `${rental.movie.title}: devolución registrada${
-              rental.lateFeeCents
-                ? `. Multa simulada: ${this.money(rental.lateFeeCents)}`
-                : " sin recargo"
-            }.`
-        );
         return this.runAction(() => store.returnRental(id), rental => `${rental.movie.title}: devolución registrada${rental.lateFeeCents ? `. Multa simulada: ${this.money(rental.lateFeeCents)}` : " sin recargo"}.`);
       },
 
@@ -817,14 +742,6 @@
               throw new Error("El enlace de la película no es válido. Elige un título desde el catálogo.");
             }
 
-            const cached = [
-              ...this.state.favorites,
-              ...this.state.cart.map(item => item.movie),
-              ...this.state.rentals.map(rental => rental.movie)
-            ].find(movie => movie.id === id);
-
-            if (!id) { this.detailMovie = null; return; }
-            if (!/^tt\d{7,10}$/.test(id)) throw new Error("El enlace de la película no es válido. Elige un título desde el catálogo.");
             const cached = [...this.movies, ...this.state.favorites, ...this.state.cart.map(item => item.movie), ...this.state.rentals.map(rental => rental.movie)].find(movie => movie.id === id);
             try {
               const movie = await API.getMovie(id, { force });
@@ -847,7 +764,6 @@
             }
 
           } else {
-            const movies = await API.loadCatalog({ force });
 
             let movies;
             try { movies = await API.loadCatalog({ force }); }
