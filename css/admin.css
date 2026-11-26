@@ -1,0 +1,81 @@
+.admin-local-notice {
+    margin-bottom: 1.5rem;
+}
+
+.admin-local-notice p {
+    margin: 0;
+}
+
+.admin-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+    gap: 1rem;
+    align-items: end;
+    margin-bottom: 1rem;
+}
+
+.admin-controls .form-field + .form-field {
+    margin-top: 0;
+}
+
+.admin-results {
+    margin-bottom: 1rem;
+    color: var(--color-muted);
+    font-size: 0.82rem;
+}
+
+.admin-rental-card h3 {
+    overflow-wrap: anywhere;
+    margin-bottom: 0.5rem;
+}
+
+.admin-rental-card dd {
+    overflow-wrap: anywhere;
+}
+
+.admin-rental-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.admin-rental-actions button {
+    flex: 1 1 180px;
+}
+
+.reservation-email-field {
+    margin-block: 1.5rem;
+}
+
+.reservation-email-status {
+    margin-block: 1rem;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.reservation-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+}
+
+.reservation-actions a {
+    font-size: 0.85rem;
+}
+
+@media (max-width: 760px) {
+    .admin-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .reservation-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .reservation-actions > * {
+        width: 100%;
+    }
+}
