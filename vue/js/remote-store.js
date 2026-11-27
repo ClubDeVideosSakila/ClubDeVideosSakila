@@ -8,8 +8,11 @@
       body: data === undefined ? undefined : JSON.stringify(data),
       signal: AbortSignal.timeout(20000)
     });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw Object.assign(new Error(body.error || 'No se pudo conectar con el club.'), { status: response.status });
+    }
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'No se pudo conectar con el club.');
     return result;
   }
   function createStore(initial, userId) {

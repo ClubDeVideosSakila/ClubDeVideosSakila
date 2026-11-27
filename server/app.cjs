@@ -4,9 +4,10 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { promisify } = require('node:util');
 const { createRepository, fail } = require('./repository.cjs');
+const { getCatalog, getDashboard, addMovie, setMovieActive } = require('./catalog.cjs');
 const scrypt = promisify(crypto.scrypt);
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '../vue');
 const types = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp' };
 
 async function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
@@ -29,8 +30,8 @@ async function readBody(request) {
     return data;
   } catch { throw fail('JSON no válido.'); }
 }
-function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = false, movieAPI } = {}) {
-  const repo = pool ? createRepository(pool, movieAPI) : null;
+function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = false } = {}) {
+  const repo = pool ? createRepository(pool) : null;
   const attempts = new Map();
   const cookie = token => `sakila_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${token ? 604800 : 0}${secure ? '; Secure' : ''}`;
   function send(res, status, data) {
@@ -48,7 +49,7 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
   async function session(request) {
     const token = /(?:^|;\s*)sakila_session=([a-f0-9]{64})(?:;|$)/.exec(request.headers.cookie || '')?.[1];
     if (!token) return null;
-    const result = await pool.query('SELECT u.id,u.nombre AS name,u.correo AS email FROM club.sesiones s JOIN club.socios u ON u.id=s.socio_id WHERE s.hash_token=$1 AND s.fecha_expiracion>now()', [digest(token)]);
+    const result = await pool.query('SELECT u.id,u.nombre AS name,u.correo AS email,u.rol AS role FROM club.sesiones s JOIN club.socios u ON u.id=s.socio_id WHERE s.hash_token=$1 AND s.fecha_expiracion>now()', [digest(token)]);
     const user = result.rows[0] || null;
     if (user && request.headers['x-sakila-user'] && request.headers['x-sakila-user'] !== user.id) throw fail('La cuenta cambió en otra pestaña. Recarga antes de continuar.',409);
     return user;
@@ -69,10 +70,23 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
           await pool.query('SELECT 1 FROM club.socios LIMIT 1');
           return send(res,200,{ user, configured:true, state:user ? await repo.getState(user.id) : null });
         }
+        if (pathname === '/api/catalog' && req.method === 'GET') return send(res,200,await getCatalog(pool));
         if (!pool) throw fail('Configura PostgreSQL para utilizar tu cuenta. Puedes explorar en modo invitado.',503);
-        if (pathname === '/api/catalog' && req.method === 'GET') {
-          const result = await pool.query('SELECT m.metadatos AS movie, a.disponibles AS available FROM club.peliculas m JOIN club.disponibilidad a ON a.id=m.id ORDER BY m.titulo');
-          return send(res,200,{ movies:result.rows.map(row=>row.movie), availability:Object.fromEntries(result.rows.map(row=>[row.movie.id,row.available])) });
+        if (pathname.startsWith('/api/admin/')) {
+          const user = await session(req);
+          if (!user) throw fail('Inicia sesión para continuar.', 401);
+          if (user.role !== 'admin') throw fail('Esta función requiere una cuenta de administrador.', 403);
+          if (pathname === '/api/admin/dashboard' && req.method === 'GET')
+            return send(res, 200, await getDashboard(pool));
+          if (req.method === 'POST') {
+            const data = await readBody(req);
+            if (pathname === '/api/admin/add') await addMovie(pool, data);
+            else if (pathname === '/api/admin/remove') await setMovieActive(pool, data.id, false);
+            else if (pathname === '/api/admin/restore') await setMovieActive(pool, data.id, true);
+            else throw fail('Recurso no encontrado.', 404);
+            return send(res, 200, { ok: true });
+          }
+          throw fail('Recurso no encontrado.', 404);
         }
         if (pathname === '/api/state' && req.method === 'GET') {
           const user = await session(req);
@@ -91,13 +105,13 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
             if (name.length < 2 || name.length > 80) throw fail('Escribe un nombre de 2 a 80 caracteres.');
             const hash = await hashPassword(password);
             try {
-              user = (await pool.query('INSERT INTO club.socios(id,nombre,correo,hash_contrasena) VALUES($1,$2,$3,$4) RETURNING id,nombre AS name,correo AS email', [crypto.randomUUID(),name,email,hash])).rows[0];
+              user = (await pool.query('INSERT INTO club.socios(id,nombre,correo,hash_contrasena) VALUES($1,$2,$3,$4) RETURNING id,nombre AS name,correo AS email,rol AS role', [crypto.randomUUID(),name,email,hash])).rows[0];
             } catch (e) { if (e.code === '23505') throw fail('No se pudo crear la cuenta con ese correo. Prueba iniciar sesión.',409); throw e; }
           } else {
-            const row = (await pool.query('SELECT id,nombre AS name,correo AS email,hash_contrasena AS password_hash FROM club.socios WHERE correo=$1', [email])).rows[0];
+            const row = (await pool.query('SELECT id,nombre AS name,correo AS email,rol AS role,hash_contrasena AS password_hash FROM club.socios WHERE correo=$1', [email])).rows[0];
             const valid = await verifyPassword(password, row?.password_hash || '00000000000000000000000000000000:' + '0'.repeat(128));
             if (!row || !valid) throw fail('Correo o contraseña incorrectos.',401);
-            user = { id:row.id,name:row.name,email:row.email };
+            user = { id:row.id,name:row.name,email:row.email,role:row.role };
           }
           const token = crypto.randomBytes(32).toString('hex');
           await pool.query('DELETE FROM club.sesiones WHERE fecha_expiracion<=now()');

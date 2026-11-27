@@ -2,7 +2,7 @@
 
 Sakila gestiona alquileres de películas. Al confirmar el carrito, guarda los alquileres y puede enviar un resumen por EmailJS. Si el envío falla, los alquileres siguen registrados y el usuario puede descargar el comprobante PDF.
 
-La integración actual utiliza el SDK del navegador. Configura en el elemento `#app` de `index.html` los atributos `data-emailjs-service-id`, `data-emailjs-template-id` y `data-emailjs-public-key`. Nunca coloques una clave privada en el HTML.
+La integración actual utiliza el SDK del navegador. Configura en el elemento `#app` de `vue/index.html` los atributos `data-emailjs-service-id`, `data-emailjs-template-id` y `data-emailjs-public-key`. Nunca coloques una clave privada en el HTML.
 
 En tu plantilla de EmailJS, usa `{{to_email}}` como destinatario. El código envía estas variables:
 

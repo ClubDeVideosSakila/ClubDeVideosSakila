@@ -10,12 +10,12 @@
     url: "https://www.stremio.com/",
     documentation: "https://github.com/Stremio/stremio-addon-sdk/blob/master/docs/advanced.md"
   });
-  const IDS = Object.freeze([
-    "tt0111161", "tt0068646", "tt0468569", "tt1375666", "tt0816692", "tt0133093",
-    "tt0109830", "tt0110912", "tt0120737", "tt0167260", "tt0245429", "tt2380307",
-    "tt0910970", "tt0114709", "tt4633694", "tt4154796", "tt6751668", "tt7286456",
-    "tt1853728", "tt0120815", "tt0110357", "tt0266543", "tt2096673", "tt0088763"
-  ]);
+  async function catalogIds(fetcher) {
+    if (typeof module === "object" && module.exports) return require("../../json/catalogo.json").map(movie => movie.id);
+    const response = await fetcher(new URL("../json/catalogo.json", document.baseURI));
+    if (!response.ok) throw new Error("No se pudo leer el catálogo inicial del club.");
+    return (await response.json()).map(movie => movie.id).filter(validId);
+  }
   const CACHE_KEY = "sakila:cinemeta:v1";
   const CACHE_TTL = 24 * 60 * 60 * 1000;
   const GENRES = Object.freeze({
@@ -115,7 +115,7 @@
     const storage = Object.prototype.hasOwnProperty.call(options, "storage") ? options.storage : defaultStorage();
     const now = options.now || Date.now;
     const timeoutMs = options.timeoutMs || 8000;
-    const ids = options.ids || IDS;
+    let ids = options.ids;
     const records = new Map();
     let catalogRequest = null;
     const detailRequests = new Map();
@@ -207,6 +207,7 @@
     async function loadCatalog({ force = false, onProgress } = {}) {
       if (catalogRequest) return catalogRequest;
       catalogRequest = (async () => {
+        if (!ids) ids = await catalogIds(fetcher);
         const results = new Array(ids.length);
         let next = 0;
         let completed = 0;
@@ -233,5 +234,5 @@
   }
 
   const client = createClient();
-  return { ...client, createClient, normalizeMovie, CACHE_KEY, CACHE_TTL, IDS };
+  return { ...client, createClient, normalizeMovie, CACHE_KEY, CACHE_TTL };
 });

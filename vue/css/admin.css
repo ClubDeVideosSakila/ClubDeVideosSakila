@@ -1,0 +1,65 @@
+.admin-page .member-panel + .member-panel { margin-top: 1.5rem; }
+.admin-section-heading, .admin-inventory li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+.admin-page .member-summary { margin-block: 1rem 0; }
+.admin-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+.admin-form .form-field { margin: 0; }
+.admin-wide { grid-column: 1 / -1; }
+.admin-form textarea {
+    width: 100%;
+    resize: vertical;
+    padding: .75rem;
+    background: var(--color-input);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font: inherit;
+}
+.admin-inventory { padding: 0; list-style: none; }
+.admin-inventory li { border-bottom: 1px solid var(--color-border); padding-block: .8rem; }
+.admin-inventory strong, .admin-inventory small { display: block; overflow-wrap: anywhere; }
+.admin-inventory small { color: var(--color-muted); }
+.admin-confirm { max-width: 34rem; }
+.admin-confirm p { margin-bottom: .5rem; }
+
+.reservation-email-field {
+    margin-block: 1.5rem;
+}
+
+.reservation-email-status {
+    margin-block: 1rem;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.reservation-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+}
+
+.reservation-actions a {
+    font-size: 0.85rem;
+}
+
+@media (max-width: 760px) {
+    .reservation-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .reservation-actions > * {
+        width: 100%;
+    }
+}

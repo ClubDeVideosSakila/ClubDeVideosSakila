@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createStore, STORAGE_KEY } = require("../js/store.js");
+const { createStore, STORAGE_KEY } = require("../vue/js/store.js");
 
 function memoryStorage() {
   const data = new Map();

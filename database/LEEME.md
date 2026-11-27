@@ -4,64 +4,22 @@ El proyecto incluye una aplicación Vue, un servidor Node.js y una base PostgreS
 
 Las tablas, columnas, índices y vistas están en español: `socios`, `sesiones`, `peliculas`, `carrito`, `favoritos`, `alquileres`, `disponibilidad` y `devoluciones_pendientes`. Los identificadores no usan tildes para facilitar las consultas. Los datos JSON de Cinemeta conservan el formato original de la API; sus títulos y sinopsis pueden estar en inglés.
 
-## Si ya cargaste la versión anterior
+## Instalar o actualizar la base
 
-Abre Query Tool sobre tu base `sakila_club` y ejecuta `migrar-a-espanol.sql`. Renombra la estructura existente sin borrar socios, contraseñas, sesiones, favoritos, carrito ni alquileres. Después reinicia el servidor Node.js para usar las consultas actualizadas. No vuelvas a ejecutar `crear-base.sql` si la base ya existe.
+1. En una instalación nueva, abre pgAdmin sobre la base `postgres` y ejecuta `database/crear-base.sql` con autocommit activo. Si ya tienes `sakila_club`, usa la base existente.
+2. En PowerShell, desde la carpeta del proyecto que contiene `package.json`, ejecuta `npm ci`. Si todavía no tienes un archivo `.env`, copia la plantilla con `Copy-Item .env.example .env`.
+3. Edita `DATABASE_URL` en `.env` para que apunte a tu base. Sustituye `TU_PASSWORD` por la contraseña de PostgreSQL. Codifica los caracteres especiales de la contraseña para su uso en una URL.
+4. Ejecuta `npm run db:init`. Aplica el esquema, agrega los permisos a las cuentas existentes e importa los títulos iniciales de `json/catalogo.json`. Puedes repetirlo sin perder cuentas, alquileres ni cambios de catálogo.
+5. Ejecuta `npm run admin:crear -- admin@ejemplo.com` con un correo que aún esté libre y guarda la contraseña que muestra la terminal. Las cuentas anteriores y las creadas desde la web tienen rol de socio por defecto.
+6. Ejecuta `npm start` y abre **http://127.0.0.1:8765**. El servidor comprueba el origen de las solicitudes de escritura. Si utilizas otro puerto o dominio, actualiza `APP_ORIGIN`.
 
-`sakila.sql` también incorpora esta migración al inicio, por lo que sirve tanto para instalaciones nuevas como para actualizar la versión anterior. La migración se detiene si encuentra simultáneamente una tabla antigua y su equivalente en español, para evitar mezclar datos. Se comprobó la conservación de un socio, su carrito y las 24 películas en una base de pruebas aislada.
+El archivo `database/sakila.sql` del proyecto contiene el esquema y la migración de tablas antiguas. El comando `db:init` también carga los datos del catálogo. Para instalar solo desde pgAdmin, el archivo `database/Sakila-PostgreSQL.zip` incluye una copia autónoma de `sakila.sql` con el catálogo inicial incorporado.
 
-## Opción A: pgAdmin 4
-
-1. Conéctate a tu servidor PostgreSQL y abre **Query Tool** sobre la base `postgres`.
-2. Abre `crear-base.sql` y ejecuta su única sentencia, con autocommit activo. Si ya existe `sakila_club`, utiliza esa base y omite este paso. No borres bases existentes.
-3. Actualiza el árbol de bases. Abre **Query Tool** sobre **sakila_club**, no sobre `postgres`.
-4. Abre `sakila.sql` con el botón de abrir archivo y ejecuta todo el contenido. Crea el esquema `club`, seis tablas, índices, dos vistas y las 24 películas de la API. No incluye socios ni contraseñas predeterminadas.
-5. Comprueba la carga:
+En una base nueva esta consulta devuelve 24 títulos activos después de la carga.
 
 ```sql
-SELECT count(*) FROM club.peliculas;
-SELECT * FROM club.disponibilidad ORDER BY titulo;
+SELECT count(*) FROM club.peliculas WHERE activa;
 ```
-
-La primera consulta debe devolver 24 en una base nueva. `sakila.sql` se puede ejecutar de nuevo: actualiza las fichas iniciales sin borrar socios, alquileres ni cambios de existencias. No es un sistema de migraciones para futuras versiones del esquema.
-
-## Conectar la aplicación
-
-Desde la carpeta `ClubDeVideosSakila`:
-
-```powershell
-npm ci
-Copy-Item .env.example .env
-```
-
-Edita `.env` y sustituye `TU_PASSWORD` por tu contraseña de PostgreSQL. Ajusta el usuario, puerto o servidor si tu instalación utiliza otros valores. Si la contraseña incluye `@`, `:`, `/`, `#` o `%`, utiliza codificación URL para esos caracteres en `DATABASE_URL`.
-
-```dotenv
-DATABASE_URL=postgresql://postgres:TU_PASSWORD@localhost:5432/sakila_club
-PORT=8765
-HOST=127.0.0.1
-APP_ORIGIN=http://127.0.0.1:8765
-COOKIE_SECURE=false
-```
-
-```powershell
-npm start
-```
-
-Abre **http://127.0.0.1:8765** exactamente como figura en `APP_ORIGIN`. Entra en **Entrar al club → Crear cuenta**. El formulario crea un socio real en PostgreSQL; el carrito y los favoritos de invitado se incorporan únicamente si pulsas **Incorporar mi selección**. Sus alquileres de demostración no se importan.
-
-Live Server sirve para el modo invitado; las cuentas necesitan `npm start`. Si falta `.env`, la aplicación funciona como demostración local y lo indica. No se guarda actividad de cuentas en localStorage. `.env` está excluido de Git.
-
-## Opción B: consola
-
-Si tienes `psql` en PATH:
-
-```powershell
-psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f database/crear-base.sql
-psql -U postgres -d sakila_club -v ON_ERROR_STOP=1 -f database/sakila.sql
-```
-
-En tu instalación también puedes usar `C:\Program Files\PostgreSQL\18\bin\psql.exe`. La herramienta solicitará la contraseña. Alternativamente, después de crear la base y configurar `.env`, `npm run db:init` carga el esquema y las películas.
 
 ## Modelo de datos
 
@@ -78,9 +36,9 @@ erDiagram
 
 | Tabla / vista | Contenido |
 | --- | --- |
-| `club.socios` | Socios, correo único y hash scrypt con sal de la contraseña. |
+| `club.socios` | Socios, rol, correo único y hash scrypt con sal de la contraseña. |
 | `club.sesiones` | Hash de la sesión y vencimiento a los siete días. |
-| `club.peliculas` | Identificador IMDb, título, metadatos JSONB de Cinemeta y existencias. |
+| `club.peliculas` | Identificador IMDb, título, metadatos JSONB, existencias y estado de publicación. |
 | `club.carrito` | Películas y días seleccionados por socio. |
 | `club.favoritos` | Relación entre socio y película sin duplicados. |
 | `club.alquileres` | Préstamos, tarifas históricas, fechas, devoluciones y multas en centavos. |
@@ -110,7 +68,7 @@ Cada película comienza con cinco ejemplares. Para cambiar existencias, mantén 
 UPDATE club.peliculas SET ejemplares = 10 WHERE id = 'tt0111161';
 ```
 
-Los precios iniciales son Bs 10 por día y Bs 5 por día de retraso; se fijan en `js/domain.js` y el servidor los verifica. Las reservas guardan las tarifas aplicadas, para que las devoluciones mantengan su tarifa histórica. Las multas y los cobros son una simulación académica.
+Los precios iniciales son Bs 10 por día y Bs 5 por día de retraso; se fijan en `vue/js/domain.js` y el servidor los verifica. Las reservas guardan las tarifas aplicadas, para que las devoluciones mantengan su tarifa histórica. Las multas y los cobros son una simulación académica.
 
 ## Respaldo y operación
 

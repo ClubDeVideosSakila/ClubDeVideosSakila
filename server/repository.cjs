@@ -1,9 +1,8 @@
 const { randomUUID } = require('node:crypto');
-const D = require('../js/domain.js');
-const API = require('../js/api.js');
+const D = require('../vue/js/domain.js');
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 
-function createRepository(pool, movieAPI = API) {
+function createRepository(pool) {
   async function transaction(userId, operation) {
     const db = await pool.connect();
     try {
@@ -24,19 +23,13 @@ function createRepository(pool, movieAPI = API) {
     const rentals = await db.query(`SELECT r.id, m.metadatos AS movie, r.dias AS days, r.total_centavos AS "totalCents", to_char(r.fecha_inicio,'YYYY-MM-DD') AS "startDate", to_char(r.fecha_vencimiento,'YYYY-MM-DD') AS "dueDate", to_char(r.fecha_devolucion,'YYYY-MM-DD') AS "returnedDate", r.multa_centavos AS "lateFeeCents" FROM club.alquileres r JOIN club.peliculas m ON m.id=r.pelicula_id WHERE r.socio_id=$1 ORDER BY r.fecha_creacion DESC`, [userId]);
     return { version: 1, cart: cart.rows, favorites: favorites.rows.map(row => row.movie), rentals: rentals.rows };
   }
-  async function ensureMovie(id) {
-    if (typeof id !== 'string' || !/^tt\d{7,10}$/.test(id)) throw fail('Película no válida.');
-    const existing = await pool.query('SELECT id FROM club.peliculas WHERE id=$1', [id]);
-    if (existing.rowCount) return;
-    let movie;
-    try { movie = D.validateMovie(await movieAPI.getMovie(id)); }
-    catch { throw fail('No pudimos verificar esta película. Intenta de nuevo.', 502); }
-    await pool.query('INSERT INTO club.peliculas(id,titulo,metadatos) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING', [id, movie.title, JSON.stringify(movie)]);
-  }
   async function mutate(userId, action, body) {
     const movieId = body.id;
-    if (['addToCart', 'toggleFavorite'].includes(action)) await ensureMovie(movieId);
     return transaction(userId, async db => {
+      if (['addToCart', 'updateDays', 'toggleFavorite'].includes(action)) {
+        const listed = await db.query('SELECT id FROM club.peliculas WHERE id=$1 AND activa FOR SHARE', [movieId]);
+        if (!listed.rowCount) throw fail('Esta película ya no está en el catálogo.', 404);
+      }
       if (action === 'addToCart' || action === 'updateDays') {
         let days;
         try { days = D.normalizeDays(body.days); } catch (error) { throw fail(error.message); }
@@ -52,11 +45,12 @@ function createRepository(pool, movieAPI = API) {
         const removed = await db.query('DELETE FROM club.favoritos WHERE socio_id=$1 AND pelicula_id=$2 RETURNING pelicula_id', [userId,movieId]);
         if (!removed.rowCount) await db.query('INSERT INTO club.favoritos(socio_id,pelicula_id) VALUES($1,$2)', [userId,movieId]);
       } else if (action === 'checkout') {
-        const cart = await db.query('SELECT c.pelicula_id AS movie_id,c.dias AS days,m.ejemplares AS copies,m.titulo AS title FROM club.carrito c JOIN club.peliculas m ON m.id=c.pelicula_id WHERE c.socio_id=$1 ORDER BY m.id FOR UPDATE OF m', [userId]);
+        const cart = await db.query('SELECT c.pelicula_id AS movie_id,c.dias AS days,m.ejemplares AS copies,m.activa AS listed,m.titulo AS title FROM club.carrito c JOIN club.peliculas m ON m.id=c.pelicula_id WHERE c.socio_id=$1 ORDER BY m.id FOR UPDATE OF m', [userId]);
         if (!cart.rowCount) throw fail('Tu carrito está vacío.', 409);
         const today = D.dateKey();
         const ids = [];
         for (const item of cart.rows) {
+          if (!item.listed) throw fail(item.title + ' ya no está en el catálogo.', 409);
           const active = await db.query('SELECT socio_id AS user_id FROM club.alquileres WHERE pelicula_id=$1 AND fecha_devolucion IS NULL', [item.movie_id]);
           if (active.rows.some(row => row.user_id === userId)) throw fail('Ya tienes un alquiler activo de ' + item.title + '.', 409);
           if (active.rowCount >= item.copies) throw fail('No quedan ejemplares de ' + item.title + '. Retírala del carrito para continuar.', 409);
@@ -76,6 +70,6 @@ function createRepository(pool, movieAPI = API) {
       return null;
     });
   }
-  return { getState, mutate, ensureMovie };
+  return { getState, mutate };
 }
 module.exports = { createRepository, fail };

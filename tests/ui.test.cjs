@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '../vue');
 const key = 'sakila:club:v1';
 const movie = (id, title, extra = {}) => ({
   id, title, originalTitle: title, year: 2020, runtime: 120, genres: ['Drama'],
@@ -129,7 +129,9 @@ test('las nueve vistas del único index montan sus plantillas reales con Vue', a
     assert.equal(ui.doc.querySelectorAll('h1').length, 1, name);
     assert.equal(ui.doc.querySelector('#app').hasAttribute('v-cloak'), false, name);
     assert.ok(!ui.doc.querySelector('#app').textContent.includes('{{'), name);
-    assert.equal(ui.doc.querySelectorAll('.primary-nav a').length, 7, name);
+    assert.equal(ui.doc.querySelectorAll('.primary-nav a').length, 6, name);
+    assert.equal(ui.doc.querySelector('a[href="#/admin"]'), null);
+    if (name === 'admin.html') assert.equal(ui.app.page,'cuenta');
     assert.equal(ui.doc.querySelectorAll('#app').length, 1, name);
     assert.equal(ui.doc.querySelectorAll('main').length, 1, name);
     assert.equal(ui.doc.querySelectorAll('.site-header').length, 1, name);
@@ -276,7 +278,7 @@ test('la paginación y el orden funcionan y una búsqueda reinicia la página', 
 });
 
 test('las multas visibles se calculan por día y se congelan al devolver', async t => {
-  const D = require('../js/domain.js');
+  const D = require('../vue/js/domain.js');
   const today = D.dateKey();
   const data = { version: 1, cart: [], favorites: [], rentals: [{
     id: 'alquiler-prueba', movie: movies[0], days: 2, totalCents: 2000,

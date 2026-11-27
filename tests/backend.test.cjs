@@ -5,7 +5,9 @@ const path = require('node:path');
 const { randomUUID, randomInt } = require('node:crypto');
 const { Pool } = require('pg');
 const { createServer, hashPassword, verifyPassword } = require('../server/app.cjs');
-const D = require('../js/domain.js');
+const { seedCatalog } = require('../server/catalog.cjs');
+const { execFileSync } = require('node:child_process');
+const D = require('../vue/js/domain.js');
 
 test('contraseñas con sal y verificación segura', async () => {
   const hash = await hashPassword('una-frase-muy-segura');
@@ -22,8 +24,9 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
   const schema = fs.readFileSync(path.join(__dirname,'../database/sakila.sql'),'utf8');
   await pool.query(schema);
   await pool.query(schema);
+  await seedCatalog(pool);
   const movie = { id:'tt'+randomInt(100000000,900000000),title:'Test movie',originalTitle:'Test movie',year:1994,runtime:142,genres:['Drama'],certification:'Sin clasificación',overview:'Sinopsis.',cast:['Actor'],poster:'',language:'No disponible',trailer:null };
-  const server = createServer({ pool,origin:'http://sakila.test',movieAPI:{ async getMovie(id) { return { ...movie,id }; } } });
+  const server = createServer({ pool,origin:'http://sakila.test' });
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -33,13 +36,14 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
   }
   const email = randomUUID() + '@test.example';
   const password = 'clave-de-prueba-123';
-  let a,b;
+  let a,b,admin,adminEmail,adminPassword;
   await t.test('registro, login y cookie HttpOnly; no se exponen hashes',async () => {
-    a = await request('register',{ name:'Socio Uno',email,password });
+    a = await request('register',{ name:'Socio Uno',email,password,role:'admin' });
     b = await request('register',{ name:'Socio Dos',email:randomUUID()+'@test.example',password });
     assert.equal(a.status,200); assert.equal(b.status,200);
     assert.match(a.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/);
     assert.equal(a.body.user.password_hash,undefined);
+    assert.equal(a.body.user.role,'socio');
     assert.equal((await request('login',{ email,password:'incorrecta-123' })).status,401);
     const login = await request('login',{ email,password });
     assert.equal(login.body.user.id,a.body.user.id);
@@ -49,6 +53,24 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
     assert.equal((await request('actions/checkout',{})).status,401);
     assert.equal((await request('actions/checkout',{},a.cookie,'https://otro.example')).status,403);
     for (const file of ['.env','server/app.cjs','database/sakila.sql','package.json']) assert.equal((await fetch(base+'/'+file)).status,404);
+  });
+  await t.test('la cuenta administrativa se aprovisiona desde la consola y el servidor comprueba el rol', async () => {
+    adminEmail = randomUUID()+'@test.example';
+    const output = execFileSync(process.execPath, [path.join(__dirname,'../scripts/admin-crear.cjs'), adminEmail], {
+      encoding: 'utf8', env: { ...process.env, DATABASE_URL: url.href }
+    });
+    adminPassword = /Contraseña: (\S+)/.exec(output)[1];
+    admin = await request('login', { email: adminEmail, password: adminPassword });
+    assert.equal(admin.body.user.role,'admin');
+    assert.equal((await request('session',undefined,admin.cookie)).body.user.role,'admin');
+    for (const [route, data] of [['dashboard',undefined],['add',movie],['remove',{id:movie.id}],['restore',{id:movie.id}]]) {
+      assert.equal((await request('admin/'+route,data)).status,401);
+      assert.equal((await request('admin/'+route,data,a.cookie)).status,403);
+    }
+    assert.equal((await request('actions/addToCart',{id:movie.id,days:1},a.cookie)).status,404);
+    assert.equal((await request('admin/add',{...movie,copies:0},admin.cookie)).status,400);
+    assert.equal((await request('admin/add',{...movie,copies:5},admin.cookie)).status,200);
+    assert.equal((await request('admin/add',{...movie,copies:5},admin.cookie)).status,409);
   });
   await t.test('carrito y favoritos aislados, días validados y metadatos del servidor',async () => {
     const result = await request('actions/addToCart',{ id:movie.id,days:3,totalCents:1,movie:{ title:'Manipulado' } },a.cookie);
@@ -91,12 +113,33 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
   });
   await t.test('reserva de varias películas revierte completa si una se agotó',async () => {
     const other = 'tt'+randomInt(100000000,900000000);
+    assert.equal((await request('admin/add',{...movie,id:other,copies:1},admin.cookie)).status,200);
     await request('actions/addToCart',{ id:other,days:2 },b.cookie);
     await pool.query('UPDATE club.peliculas SET ejemplares=0 WHERE id=$1',[other]);
     const response = await request('actions/checkout',{},b.cookie);
     assert.equal(response.status,409);
     const state = (await request('state',undefined,b.cookie)).body.state;
     assert.equal(state.cart.length,2); assert.equal(state.rentals.length,0);
+  });
+  await t.test('retirar una película conserva el historial y permite devolver un préstamo en curso', async () => {
+    const stats = () => request('admin/dashboard',undefined,admin.cookie).then(x=>x.body.stats);
+    const before = await stats();
+    await request('actions/addToCart',{id:movie.id,days:1},a.cookie);
+    const loan = (await request('actions/checkout',{},a.cookie)).body.result[0];
+    const during = await stats();
+    assert.equal(during.active, before.active+1);
+    assert.equal(during.rentals, before.rentals+1);
+    assert.equal((await request('admin/remove',{id:movie.id},admin.cookie)).status,200);
+    assert.ok(!(await request('catalog')).body.movies.some(x=>x.id===movie.id));
+    assert.ok(!(await request('state',undefined,b.cookie)).body.state.cart.some(x=>x.movie.id===movie.id));
+    assert.equal((await request('actions/toggleFavorite',{id:movie.id},b.cookie)).status,404);
+    assert.equal((await request('actions/addToCart',{id:movie.id,days:2},b.cookie)).status,404);
+    assert.equal((await request('actions/returnRental',{id:loan.id},a.cookie)).status,200);
+    const after = await stats();
+    assert.equal(after.active, before.active);
+    assert.equal(after.returned, before.returned+1);
+    assert.equal((await request('admin/restore',{id:movie.id},admin.cookie)).status,200);
+    assert.ok((await request('catalog')).body.movies.some(x=>x.id===movie.id));
   });
   await t.test('logout revoca la sesión en el servidor',async () => {
     assert.equal((await request('logout',{},a.cookie)).status,200);
@@ -107,7 +150,7 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
     const errors = [];
     const vc = new VirtualConsole();
     vc.on('error',(...args) => errors.push(args.join(' ')));
-    const dom = new JSDOM(fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),{ url:base+'/index.html#/cuenta',runScripts:'outside-only',virtualConsole:vc });
+    const dom = new JSDOM(fs.readFileSync(path.join(__dirname,'../vue/index.html'),'utf8'),{ url:base+'/index.html#/cuenta',runScripts:'outside-only',virtualConsole:vc });
     const w = dom.window;
     let cookie = '';
     w.structuredClone = structuredClone;
@@ -117,9 +160,9 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
       if (res.headers.has('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0];
       return res;
     };
-    for (const name of ['vendor/vue.global.prod.js','domain.js','store.js','remote-store.js']) w.eval(fs.readFileSync(path.join(__dirname,'../js',name),'utf8'));
+    for (const name of ['vendor/vue.global.prod.js','domain.js','store.js','remote-store.js']) w.eval(fs.readFileSync(path.join(__dirname,'../vue/js',name),'utf8'));
     w.SakilaAPI = { async loadCatalog() { return [movie]; },async getMovie() { return movie; },getStatus() { return {warning:''}; } };
-    w.eval(fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8'));
+    w.eval(fs.readFileSync(path.join(__dirname,'../vue/js/main.js'),'utf8'));
     const app = w.SakilaApp;
     try {
       for (let n=0;app.sessionLoading && n<100;n++) await new Promise(r=>setTimeout(r,10));
@@ -140,6 +183,29 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
       await app.logout();
       assert.equal(app.user,null);
       assert.equal(app.state.rentals.length,0);
+      assert.equal(w.document.querySelector('a[href="#/admin"]'),null);
+      app.authMode='login';
+      app.auth={email:adminEmail,password:adminPassword};
+      await app.authenticate();
+      assert.ok(w.document.querySelector('a[href="#/admin"]'));
+      w.location.hash='#/admin';
+      await new Promise(resolve=>w.addEventListener('hashchange',resolve,{once:true}));
+      for (let n=0;app.adminLoading && n<100;n++) await new Promise(r=>setTimeout(r,10));
+      assert.ok(w.document.querySelector('#stats-titulo'));
+      assert.ok(app.dashboard.stats.rentals>=2);
+      const addedId = 'tt'+randomInt(100000000,900000000);
+      app.adminForm={id:addedId,title:'Estreno del club',copies:2,year:2024,genre:'Drama',poster:'',overview:''};
+      await app.changeCatalog('add');
+      assert.ok(app.inventory.some(m=>m.id===addedId && m.active));
+      const row=[...w.document.querySelectorAll('.admin-inventory li')].find(el=>el.textContent.includes(addedId));
+      row.querySelector('button').click();
+      await w.Vue.nextTick();
+      assert.match(row.textContent,/Confirmar retiro/);
+      row.querySelector('.button--primary').click();
+      for (let n=0;app.busy && n<100;n++) await new Promise(r=>setTimeout(r,10));
+      assert.ok(app.inventory.some(m=>m.id===addedId && !m.active));
+      await app.logout();
+      assert.equal(w.document.querySelector('#stats-titulo'),null);
       assert.deepEqual(errors,[]);
     } finally { app.$.appContext.app.unmount(); dom.window.close(); }
   });

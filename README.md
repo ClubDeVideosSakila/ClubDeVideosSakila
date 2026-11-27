@@ -1,67 +1,46 @@
 # Club de Videos Sakila
 
-Aplicación de una sola página (`index.html`) con Vue 3.5.45, HTML y CSS modular. El catálogo consulta 24 películas reales mediante la API pública de Cinemeta. No necesita claves ni un proceso de compilación.
+Aplicación de alquiler de películas con Vue, Node.js y PostgreSQL. Los socios pueden buscar películas, guardar favoritos, reservar ejemplares, devolverlos y consultar su historial. El administrador también puede agregar títulos, retirarlos, restaurarlos y ver las estadísticas globales del club.
 
-El proyecto es un club de alquiler de películas: catálogo, carrito, préstamos por días, devoluciones y favoritos. Los comprobantes de alquiler se descargan en PDF y su confirmación por correo utiliza [EmailJS](database/CORREO-ALQUILERES.md).
+## Iniciar en Windows
 
-## PostgreSQL y cuentas
+Necesitas PostgreSQL, npm y Node.js 22.22.2+, 24.15.0+ o 26+. Ejecuta los comandos en la carpeta que contiene `package.json`.
 
-Consulta [la guía de instalación](database/LEEME.md). Ejecuta primero [crear-base.sql](database/crear-base.sql) y luego [sakila.sql](database/sakila.sql) dentro de la base `sakila_club`. Copia `.env.example` a `.env`, configura tu conexión y ejecuta `npm start`.
+1. **Prepara la base.** Si ya tienes `sakila_club`, utiliza esa base. Para una instalación nueva, ejecuta `database/crear-base.sql` en pgAdmin, conectado a la base `postgres`.
+2. **Instala las dependencias** con `npm ci`. Si todavía no tienes un archivo `.env`, ejecuta `Copy-Item .env.example .env`. Edita `DATABASE_URL` con el usuario, la contraseña y la dirección de tu PostgreSQL.
+3. **Inicializa o actualiza la base** con `npm run db:init`. Este comando importa las 24 películas iniciales y conserva las cuentas, los préstamos y los títulos que ya hayas retirado.
+4. **Crea tu administrador** con `npm run admin:crear -- admin@ejemplo.com`. Sustituye el ejemplo por un correo libre. Guarda la contraseña aleatoria que aparece en la terminal. Usa esas credenciales en el formulario de inicio de sesión.
+5. **Arranca la aplicación** con `npm start`. Abre **http://127.0.0.1:8765**. Si cambias la dirección o el puerto, ajusta también `APP_ORIGIN` en `.env`.
 
-El backend Node.js guarda socios, sesiones, carrito, favoritos y alquileres en PostgreSQL. Incluye existencias compartidas, reservas transaccionales, contraseñas con scrypt, cookies HttpOnly y comprobación de origen. El modo invitado sigue disponible sin configurar PostgreSQL.
+## Usar las cuentas
 
-## Abrir el proyecto
+En **Iniciar sesión → Crear cuenta**, los visitantes eligen su nombre, correo y contraseña. El registro público crea cuentas de socio. El carrito, los favoritos y los alquileres de cada socio se guardan en PostgreSQL. Las sesiones duran siete días y se revocan al cerrarlas.
 
-Desde esta carpeta, ejecuta:
+Al entrar con la cuenta administrativa aparece **Administración**. Para agregar una película, introduce el título, el identificador IMDb y el número de ejemplares. El año, los géneros, el cartel y la sinopsis son opcionales. Desde el inventario puedes retirar una película con confirmación y restaurarla más adelante. Al retirarla, desaparece del catálogo, los carritos y los favoritos de socios. El historial y las devoluciones siguen disponibles.
 
-```sh
-npm run dev
-```
+El panel resume las cuentas registradas, títulos activos, alquileres totales, préstamos pendientes, devoluciones y multas simuladas. Pulsa **Actualizar** para ver los cambios de otros socios. Las pruebas de invitados que se guardan en su propio navegador quedan fuera de estas cifras.
 
-Abre **http://127.0.0.1:8765**. También puedes utilizar Live Server de Visual Studio Code. Utiliza siempre la misma dirección y puerto para conservar el mismo almacenamiento local. La primera carga del catálogo requiere conexión a Internet.
+## Carpetas
 
-La navegación cambia las vistas sin recargar el documento. Puedes compartir enlaces como `index.html#/catalogo` o `index.html#/pelicula?id=tt0111161`; los botones atrás y adelante conservan el recorrido. HTML reunido en `index.html`, con CSS y JavaScript organizados en archivos separados.
+| Carpeta | Contenido |
+| --- | --- |
+| `vue/` | Aplicación Vue, plantillas, JavaScript del navegador, CSS, imágenes y copia local de Vue. |
+| `json/` | Catálogo inicial en `catalogo.json`, con las 24 fichas originales. |
+| `server/` | API JSON, autenticación, comprobación de roles y operaciones de catálogo y alquiler. |
+| `database/` | Esquema, migraciones y guía para pgAdmin. |
+| `scripts/` | Inicialización de PostgreSQL y creación de administradores. |
+| `tests/` | Pruebas del dominio, el servidor y la interfaz Vue. |
 
-## Funciones
+Vue consulta la API del mismo servidor. Después de inicializar la base, los cambios del administrador se guardan en PostgreSQL. El ZIP de datos para pgAdmin incluye una copia autónoma del catálogo para instalaciones manuales.
 
-- Búsqueda por título o reparto, géneros, clasificación disponible, orden y paginación.
-- Fichas con cartel, sinopsis, duración, reparto y tráiler cuando la fuente lo proporciona.
-- Favoritos, carrito editable y reservas: locales para invitados y en PostgreSQL para socios.
-- Portada con carteles reales, recomendaciones por género de favoritos y selección sorpresa.
-- Cuenta de socio, importación de selecciones de invitado e historial descargable.
-- Devoluciones, historial y multas simuladas, con fechas de Bolivia.
-- Caché de metadatos durante 24 horas, reintentos y recuperación de datos ya descargados si falla la conexión.
+## Modo invitado y alquileres
 
-La política de demostración es **Bs 10 por día**, entre **1 y 30 días**. La multa es **Bs 5 por día calendario de retraso**. No hay pagos reales. En modo invitado, la disponibilidad y los datos son locales. Con una cuenta, el servidor comparte existencias y conserva la actividad para recuperarla al iniciar sesión desde otros navegadores que accedan al mismo servidor.
+Puedes explorar el catálogo con `npm start` sin configurar la base. En ese modo, el carrito, las reservas y los favoritos se guardan en el navegador. Para usar las cuentas y la administración, configura PostgreSQL siguiendo los pasos anteriores. Live Server permite ver la interfaz como invitado en `vue/index.html`.
 
-Cinemeta puede entregar títulos y sinopsis en inglés y no siempre informa clasificación o idioma. Los datos ausentes se indican como no disponibles. El filtro por clasificación solo utiliza datos informados, sin asignar clasificaciones inventadas.
-
-## Código
-
-- `server/`: servidor HTTP, autenticación y operaciones PostgreSQL.
-- `database/`: inicializador SQL con 24 películas y guía para pgAdmin.
-- `js/remote-store.js`: adaptador de la interfaz a las cuentas del servidor.
-- `js/domain.js`: precios, fechas, validaciones y normalización.
-- `js/store.js`: carrito, favoritos, reservas y persistencia.
-- `js/api.js`: consultas y caché de Cinemeta.
-- `js/main.js`: aplicación Vue, navegación interna y coordinación de las vistas.
-- `js/vendor/`: distribución local de Vue y su licencia MIT.
-- `css/`: variables, base, distribución, componentes y animaciones.
+El alquiler simulado cuesta Bs 10 por día, con plazos de 1 a 30 días. La multa simulada es de Bs 5 por día de retraso según el calendario de Bolivia. Las fichas iniciales proceden de Cinemeta. Los carteles, los tráileres, la biblioteca de comprobantes PDF y el servicio de correo requieren acceso a sus respectivos servicios.
 
 ## Verificación
 
-Requiere Node.js compatible con jsdom: 22.22.2+, 24.15.0+ o 26+.
+Ejecuta `npm test` tras instalar las dependencias. Para incluir las pruebas con PostgreSQL, configura `TEST_DATABASE_URL` con una base de pruebas exclusiva cuyo nombre termine en `_test`. La suite crea cuentas, títulos y alquileres de prueba en esa base.
 
-```sh
-npm ci
-npm test
-```
-
-Las pruebas cubren reglas de alquiler, recuperación del almacenamiento, respuestas de la API y flujos sobre las plantillas reales con Vue en un DOM de pruebas. No reemplazan una revisión visual en dispositivos reales.
-
-## Fuentes
-
-- [Vue: uso directo sin compilación](https://vuejs.org/guide/quick-start.html#using-vue-from-cdn).
-- [Stremio: documentación del servicio de metadatos Cinemeta](https://github.com/Stremio/stremio-addon-sdk/blob/master/docs/advanced.md).
-
-Los carteles y las fichas se consultan desde la API. La imagen ambiental de la portada fue generada para este proyecto.
+La [guía de PostgreSQL](database/LEEME.md) detalla la instalación y las tablas. La [guía de EmailJS](database/CORREO-ALQUILERES.md) explica cómo configurar las confirmaciones por correo.
