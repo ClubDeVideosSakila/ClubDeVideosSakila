@@ -4,7 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { cambiarClave, hashPassword, verifyPassword } = require('./credenciales.cjs');
 const { createRepository, fail } = require('./repository.cjs');
-const { getCatalog, getDashboard, addMovie, setMovieActive } = require('./catalog.cjs');
+const { getCatalog, getDashboard, addMovie, updateMovie, setMovieActive } = require('./catalog.cjs');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const root = path.resolve(__dirname, '../dist');
 const types = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp' };
@@ -84,6 +84,7 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
           if (req.method === 'POST') {
             const data = await readBody(req);
             if (pathname === '/api/admin/add') await addMovie(pool, data);
+            else if (pathname === '/api/admin/update') await updateMovie(pool, data);
             else if (pathname === '/api/admin/remove') await setMovieActive(pool, data.id, false);
             else if (pathname === '/api/admin/restore') await setMovieActive(pool, data.id, true);
             else throw fail('Recurso no encontrado.', 404);

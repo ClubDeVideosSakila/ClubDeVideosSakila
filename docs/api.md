@@ -28,7 +28,7 @@ Ejemplo de cuerpo para alta o edición:
 {"id":"tt0107290","title":"Jurassic Park","year":1993,"genres":["Aventura"],"poster":"","overview":"Una visita a un parque de dinosaurios.","copies":3}
 ```
 
-El ID permanece fijo durante la edición. El total de ejemplares debe cubrir los préstamos activos. Guardar devuelve `200 {"ok":true}`. El servidor devuelve `{ "error": "mensaje" }` cuando rechaza una petición. Los casos incluyen 400 para campos inválidos, 401 para sesión ausente o contraseña actual incorrecta, 403 para un socio en una ruta administrativa, 404 para un título desconocido, 409 para duplicados o stock incompatible y 502 para una consulta externa fallida.
+El inventario devuelve `movie` y `version` para cada fila. Al editar, la interfaz envía también `version` para detectar cambios de otro administrador. El alta admite de 1 a 10 000 ejemplares y la edición permite cero si todos han sido devueltos. El ID permanece fijo durante la edición. El total de ejemplares debe cubrir los préstamos activos. Guardar devuelve `200 {"ok":true}`. El servidor devuelve `{ "error": "mensaje" }` cuando rechaza una petición. Los casos incluyen 400 para campos inválidos, 401 para sesión ausente o contraseña actual incorrecta, 403 para un socio en una ruta administrativa, 404 para un título desconocido, 409 para duplicados o stock incompatible y 502 para una consulta externa fallida.
 
 ## Contraseña
 
