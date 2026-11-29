@@ -137,9 +137,10 @@ function createClient(options = {}) {
       const response = await fetcher("https://v3-cinemeta.strem.io/meta/movie/" + id + ".json", {
         signal: controller.signal, credentials: "omit", headers: { Accept: "application/json" }
       });
-      if (!response.ok) throw new Error("No pudimos consultar la API de películas (" + response.status + ").");
+      if (!response.ok) throw Object.assign(new Error("No pudimos consultar la API de películas (" + response.status + ")."), { status: response.status });
       const data = await response.json();
-      return normalizeMovie(data && data.meta, id);
+      if (!data?.meta) throw Object.assign(new Error("Cinemeta no encontró esta película."), { status: 404 });
+      return normalizeMovie(data.meta, id);
     } catch (error) {
       if (error && error.name === "AbortError") throw new Error("La API de películas tardó demasiado en responder. Vuelve a intentarlo.");
       if (error instanceof TypeError) throw new Error("No pudimos conectar con la API de películas. Revisa tu conexión.");

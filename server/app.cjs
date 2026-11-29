@@ -22,7 +22,7 @@ async function readBody(request) {
     return data;
   } catch { throw fail('JSON no válido.'); }
 }
-function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = false } = {}) {
+function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = false, movieAPI = require('../shared/cinemeta.mjs') } = {}) {
   const repo = pool ? createRepository(pool) : null;
   const attempts = new Map();
   const cookie = token => `sakila_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${token ? 604800 : 0}${secure ? '; Secure' : ''}`;
@@ -68,6 +68,17 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
           const user = await session(req);
           if (!user) throw fail('Inicia sesión para continuar.', 401);
           if (user.role !== 'admin') throw fail('Esta función requiere una cuenta de administrador.', 403);
+          if (req.method === 'GET' && pathname.startsWith('/api/admin/lookup/')) {
+            const id = pathname.slice('/api/admin/lookup/'.length);
+            if (!/^tt\d{7,10}$/.test(id)) throw fail('Escribe un identificador IMDb válido.');
+            try {
+              const movie = await movieAPI.getMovie(id);
+              return send(res, 200, { movie });
+            } catch (error) {
+              if (error.status === 404) throw fail('Cinemeta no encontró la película. Puedes completar la ficha manualmente.',404);
+              throw fail('No se pudo consultar Cinemeta. Puedes completar la ficha manualmente.',502);
+            }
+          }
           if (pathname === '/api/admin/dashboard' && req.method === 'GET')
             return send(res, 200, await getDashboard(pool));
           if (req.method === 'POST') {
