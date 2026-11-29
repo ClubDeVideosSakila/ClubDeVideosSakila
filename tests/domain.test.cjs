@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const D = require("../vue/js/domain.js");
+const D = require("../shared/domain.mjs");
 
 test("days accept integers and reject ambiguous or invalid input", () => {
   for (const value of [1, 30, "3", " 7 "]) assert.equal(D.normalizeDays(value), Number(value));

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createClient, normalizeMovie, CACHE_KEY, CACHE_TTL } = require("../vue/js/api.js");
+const { createClient, normalizeMovie, CACHE_KEY, CACHE_TTL } = require("../shared/cinemeta.mjs");
 
 const ID = "tt0111161";
 const ID2 = "tt1375666";

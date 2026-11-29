@@ -28,26 +28,27 @@ async function openPage(t, name, { data, search = '', api, deniedStorage = false
   const w = dom.window;
   if (data) w.localStorage.setItem(key, typeof data === 'string' ? data : JSON.stringify(data));
   if (deniedStorage) Object.defineProperty(w, 'localStorage', { get() { throw new Error('Blocked'); } });
-  for (const file of ['js/vendor/vue.global.prod.js', 'js/domain.js', 'js/store.js']) w.eval(fs.readFileSync(path.join(root, file), 'utf8'));
-  w.SakilaAPI = api || {
+  w.structuredClone = structuredClone;
+  w.eval(fs.readFileSync(path.join(__dirname, '.build/portal.js'),'utf8'));
+  const peliculas = api || {
     async loadCatalog() { return structuredClone(movies); },
     async getMovie(id) { const found = movies.find(item => item.id === id); if (!found) throw new Error('Película no encontrada.'); return structuredClone(found); },
     getStatus() { return { warning: '' }; }
   };
-  w.eval(fs.readFileSync(path.join(root, 'js/main.js'), 'utf8'));
+  const mounted = w.SakilaTest.mountClub({ api: peliculas, remote: null });
   const settle = async () => {
     await new Promise(resolve => setImmediate(resolve));
-    await w.Vue.nextTick();
+    await w.SakilaTest.nextTick();
     await new Promise(resolve => setImmediate(resolve));
   };
   t.after(() => {
-    w.SakilaApp?.$?.appContext.app.unmount();
+    mounted.app.unmount();
     dom.window.close();
   });
   await settle();
   assert.deepEqual(errors, [], 'Errores de Vue o del DOM en ' + name);
   assert.equal(w.document.querySelector('#app-loading').hidden, true);
-  return { w, doc: w.document, app: w.SakilaApp, settle, errors, snapshot: () => w.localStorage.getItem(key) };
+  return { w, doc: w.document, app: mounted.club, settle, errors, snapshot: () => w.localStorage.getItem(key) };
 }
 
 function input(ui, selector, value) {
@@ -94,7 +95,7 @@ test('navegación sin recarga, enlaces directos y recorrido atrás y adelante', 
   await forward;
   await ui.settle();
   assert.equal(ui.app.page, 'favoritos');
-  assert.equal(ui.w.SakilaApp, originalApp);
+  assert.equal(ui.app, originalApp);
   assert.equal(ui.doc.querySelectorAll('main').length, 1);
   assert.equal(ui.doc.querySelectorAll('h1').length, 1);
   assert.deepEqual(ui.errors, []);
@@ -123,7 +124,7 @@ test('cambiar de vista descarta respuestas pendientes y desmonta el tráiler', a
   assert.deepEqual(ui.errors, []);
 });
 
-test('las nueve vistas del único index montan sus plantillas reales con Vue', async t => {
+test('las nueve rutas montan sus componentes Vue reales', async t => {
   for (const name of ['index.html', 'catalogo.html', 'pelicula.html', 'carrito.html', 'mi-club.html', 'favoritos.html', 'ayuda.html', 'cuenta.html', 'admin.html']) {
     const ui = await openPage(t, name);
     assert.equal(ui.doc.querySelectorAll('h1').length, 1, name);
@@ -242,7 +243,7 @@ test('un enlace inválido no consulta la API y el HTML de un título externo se 
 
 test('otra pestaña actualiza el contador y las reservas activas', async t => {
   const ui = await openPage(t, 'index.html');
-  const other = ui.w.SakilaStore.createStore(ui.w.localStorage);
+  const other = ui.w.SakilaTest.createStore(ui.w.localStorage);
   other.addToCart(movies[0], 3);
   ui.w.dispatchEvent(new ui.w.StorageEvent('storage', { key }));
   await ui.settle();
@@ -278,7 +279,7 @@ test('la paginación y el orden funcionan y una búsqueda reinicia la página', 
 });
 
 test('las multas visibles se calculan por día y se congelan al devolver', async t => {
-  const D = require('../vue/js/domain.js');
+  const D = require('../shared/domain.mjs');
   const today = D.dateKey();
   const data = { version: 1, cart: [], favorites: [], rentals: [{
     id: 'alquiler-prueba', movie: movies[0], days: 2, totalCents: 2000,

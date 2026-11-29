@@ -1,6 +1,6 @@
 # Club de Videos Sakila
 
-Aplicación de alquiler de películas con Vue, Node.js y PostgreSQL. Los socios pueden buscar películas, guardar favoritos, reservar ejemplares, devolverlos y consultar su historial. El administrador también puede agregar títulos, retirarlos, restaurarlos y ver las estadísticas globales del club.
+Aplicación de alquiler de películas con componentes Vue de un solo archivo (.vue), Vite, Node.js y PostgreSQL. Los socios pueden buscar películas, guardar favoritos, reservar ejemplares, devolverlos y consultar su historial. El administrador también puede agregar títulos, retirarlos, restaurarlos y ver las estadísticas globales del club.
 
 ## Iniciar en Windows
 
@@ -16,7 +16,7 @@ Necesitas PostgreSQL, npm y Node.js 22.22.2+, 24.15.0+ o 26+. Ejecuta los comand
 
 En **Iniciar sesión → Crear cuenta**, los visitantes eligen su nombre, correo y contraseña. El registro público crea cuentas de socio. El carrito, los favoritos y los alquileres de cada socio se guardan en PostgreSQL. Las sesiones duran siete días y se revocan al cerrarlas.
 
-Al entrar con la cuenta administrativa aparece **Administración**. Para agregar una película, introduce el título, el identificador IMDb y el número de ejemplares. El año, los géneros, el cartel y la sinopsis son opcionales. Desde el inventario puedes retirar una película con confirmación y restaurarla más adelante. Al retirarla, desaparece del catálogo, los carritos y los favoritos de socios. El historial y las devoluciones siguen disponibles.
+Al entrar con la cuenta administrativa aparece **Administración**. Para agregar una película, introduce el título, el identificador IMDb y el número de ejemplares. Pulsa **Buscar en Cinemeta** para obtener título, año, géneros, cartel y sinopsis. Puedes corregir los datos o escribirlos manualmente. Desde **Editar** también puedes ajustar los ejemplares de una película existente. El total debe cubrir los préstamos activos. Desde el inventario puedes retirar una película con confirmación y restaurarla más adelante. Al retirarla, desaparece del catálogo, los carritos y los favoritos de socios. El historial y las devoluciones siguen disponibles.
 
 El panel resume las cuentas registradas, títulos activos, alquileres totales, préstamos pendientes, devoluciones y multas simuladas. Pulsa **Actualizar** para ver los cambios de otros socios. Las pruebas de invitados que se guardan en su propio navegador quedan fuera de estas cifras.
 
@@ -24,7 +24,8 @@ El panel resume las cuentas registradas, títulos activos, alquileres totales, p
 
 | Carpeta | Contenido |
 | --- | --- |
-| `vue/` | Aplicación Vue, plantillas, JavaScript del navegador, CSS, imágenes y copia local de Vue. |
+| `vue/` | Aplicación Vue. Las nueve pantallas están en `src/views/`, los componentes en `src/components/` y la lógica compartida en `src/composables/`. |
+| `shared/` | Reglas de alquiler y cliente de Cinemeta usados por Node y Vue. |
 | `json/` | Catálogo inicial en `catalogo.json`, con las 24 fichas originales. |
 | `server/` | API JSON, autenticación, comprobación de roles y operaciones de catálogo y alquiler. |
 | `database/` | Esquema, migraciones y guía para pgAdmin. |
@@ -33,9 +34,19 @@ El panel resume las cuentas registradas, títulos activos, alquileres totales, p
 
 Vue consulta la API del mismo servidor. Después de inicializar la base, los cambios del administrador se guardan en PostgreSQL. El ZIP de datos para pgAdmin incluye una copia autónoma del catálogo para instalaciones manuales.
 
+## Compartir la misma base de datos
+
+Publica la API Node y el frontend compilado en un mismo servicio. Configura en ese servicio `DATABASE_URL` con la dirección de PostgreSQL que facilite el alojamiento, `HOST=0.0.0.0`, `APP_ORIGIN` con el origen HTTPS público exacto y `COOKIE_SECURE=true`. El proceso usa `PORT` del alojamiento. Compila con `npm ci` y `npm run build` durante la instalación y arranca con `npm run serve`. Para trabajar en tu equipo, `npm start` compila y arranca en un paso.
+
+En una base nueva ejecuta `npm run db:init` y `npm run admin:crear -- tu-correo@ejemplo.com` en el entorno conectado a esa base. Si el servidor ya tiene cuentas y películas personalizadas, migra un respaldo como indica la guía de PostgreSQL. Comparte el enlace de la aplicación. Comprueba desde otro equipo que un socio puede ver el título recién publicado por el administrador.
+
+Para compartir solo en una Wi-Fi privada, usa `HOST=0.0.0.0`, `APP_ORIGIN=http://IP-DE-TU-EQUIPO:8765` y `COOKIE_SECURE=false` para HTTP. Todos los navegadores deben visitar esa misma dirección. PostgreSQL puede seguir escuchando solo en el equipo del servidor.
+
+Los contratos del servidor se encuentran en [docs/api.md](docs/api.md). El cambio de clave está disponible en **Mi cuenta → Cambiar contraseña**.
+
 ## Modo invitado y alquileres
 
-Puedes explorar el catálogo con `npm start` sin configurar la base. En ese modo, el carrito, las reservas y los favoritos se guardan en el navegador. Para usar las cuentas y la administración, configura PostgreSQL siguiendo los pasos anteriores. Live Server permite ver la interfaz como invitado en `vue/index.html`.
+Puedes explorar el catálogo con `npm start` sin configurar la base. En ese modo, el carrito, las reservas y los favoritos se guardan en el navegador. Para usar las cuentas y la administración, configura PostgreSQL siguiendo los pasos anteriores. Para abrir la versión estática en Live Server, ejecuta antes `npm run build` y sirve la carpeta `dist/`. Para editar los componentes con recarga rápida, usa `npm start` en una terminal y `npm run dev:vue` en otra. Abre `http://127.0.0.1:5173`.
 
 El alquiler simulado cuesta Bs 10 por día, con plazos de 1 a 30 días. La multa simulada es de Bs 5 por día de retraso según el calendario de Bolivia. Las fichas iniciales proceden de Cinemeta. Los carteles, los tráileres, la biblioteca de comprobantes PDF y el servicio de correo requieren acceso a sus respectivos servicios.
 
@@ -44,3 +55,9 @@ El alquiler simulado cuesta Bs 10 por día, con plazos de 1 a 30 días. La multa
 Ejecuta `npm test` tras instalar las dependencias. Para incluir las pruebas con PostgreSQL, configura `TEST_DATABASE_URL` con una base de pruebas exclusiva cuyo nombre termine en `_test`. La suite crea cuentas, títulos y alquileres de prueba en esa base.
 
 La [guía de PostgreSQL](database/LEEME.md) detalla la instalación y las tablas. La [guía de EmailJS](database/CORREO-ALQUILERES.md) explica cómo configurar las confirmaciones por correo.
+
+Para cambiar la contraseña desde la terminal, ejecuta `npm run cuenta:clave -- tu-correo@ejemplo.com`. Introduce la contraseña actual y la nueva cuando se soliciten.
+
+## Demo temporal
+
+Ejecuta `npm run demo` y abre `http://127.0.0.1:8766/#/cuenta`. Elige **Probar como administrador** o **Probar como socio**. La demo utiliza PGlite en memoria, con dos cuentas y dos alquileres de ejemplo. Los cambios duran mientras ese proceso esté abierto. El modo de prueba desactiva los envíos de EmailJS. El servidor de producción usa `npm start` y `DATABASE_URL`.
