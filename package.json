@@ -9,7 +9,8 @@
     "start": "node server/start.cjs",
     "db:init": "node scripts/db-init.cjs",
     "prestart": "node --check vue/js/main.js",
-    "admin:crear": "node scripts/admin-crear.cjs"
+    "admin:crear": "node scripts/admin-crear.cjs",
+    "cuenta:clave": "node scripts/cambiar-clave.cjs"
   },
   "devDependencies": {
     "jsdom": "30.1.3"

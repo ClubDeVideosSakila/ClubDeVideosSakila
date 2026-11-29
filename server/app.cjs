@@ -2,21 +2,13 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { promisify } = require('node:util');
+const { hashPassword, verifyPassword } = require('./credenciales.cjs');
 const { createRepository, fail } = require('./repository.cjs');
 const { getCatalog, getDashboard, addMovie, setMovieActive } = require('./catalog.cjs');
-const scrypt = promisify(crypto.scrypt);
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const root = path.resolve(__dirname, '../vue');
 const types = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp' };
 
-async function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
-  return salt + ':' + (await scrypt(password, salt, 64)).toString('hex');
-}
-async function verifyPassword(password, hash) {
-  const actual = await hashPassword(password, hash.split(':')[0]);
-  return Buffer.byteLength(actual) === Buffer.byteLength(hash) && crypto.timingSafeEqual(Buffer.from(actual), Buffer.from(hash));
-}
 async function readBody(request) {
   if (!request.headers['content-type']?.startsWith('application/json')) throw fail('Envía datos JSON.', 415);
   let body = '';

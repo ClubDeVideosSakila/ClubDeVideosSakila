@@ -44,3 +44,5 @@ El alquiler simulado cuesta Bs 10 por día, con plazos de 1 a 30 días. La multa
 Ejecuta `npm test` tras instalar las dependencias. Para incluir las pruebas con PostgreSQL, configura `TEST_DATABASE_URL` con una base de pruebas exclusiva cuyo nombre termine en `_test`. La suite crea cuentas, títulos y alquileres de prueba en esa base.
 
 La [guía de PostgreSQL](database/LEEME.md) detalla la instalación y las tablas. La [guía de EmailJS](database/CORREO-ALQUILERES.md) explica cómo configurar las confirmaciones por correo.
+
+Para cambiar la contraseña desde la terminal, ejecuta `npm run cuenta:clave -- tu-correo@ejemplo.com`. Introduce la contraseña actual y la nueva cuando se soliciten.
