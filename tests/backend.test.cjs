@@ -197,7 +197,7 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
       await app.changeCatalog('add');
       assert.ok(app.inventory.some(m=>m.id===addedId && m.active));
       const row=[...w.document.querySelectorAll('.admin-inventory li')].find(el=>el.textContent.includes(addedId));
-      row.querySelector('button').click();
+      [...row.querySelectorAll('button')].find(button=>button.textContent==='Retirar').click();
       await w.SakilaTest.nextTick();
       assert.match(row.textContent,/Confirmar retiro/);
       row.querySelector('.button--primary').click();

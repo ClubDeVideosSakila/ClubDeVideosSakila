@@ -322,21 +322,35 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
       } finally { if (version === requestVersion) club.adminLoading = false; }
     },
 
+    editMovie(row) {
+      const m = row.movie;
+      club.pendingRemoval = null;
+      club.adminMessage = '';
+      club.adminForm = { id: row.id, title: m.title, year: m.year ?? '', genre: (m.genres || []).join(', '),
+        poster: m.poster || '', overview: m.overview || '', copies: row.copies, version: row.version };
+      club.focusSection('alta-titulo');
+    },
+    cancelEdit() {
+      club.adminForm = emptyMovieForm();
+      club.adminMessage = '';
+    },
     async changeCatalog(action, movie) {
       if (club.busy || club.adminLoading || !club.isAdmin) return;
       const form = club.adminForm;
       const source = form.sourceMovie?.id === form.id ? form.sourceMovie : {};
-      const data = action === 'add'
+      const saving = action === 'add' || action === 'update';
+      const data = saving
         ? { ...source, id: form.id, title: form.title, year: form.year || null, poster: form.poster,
-            overview: form.overview, copies: form.copies, genres: form.genre.split(',').map(g => g.trim()).filter(Boolean) }
+            overview: form.overview, copies: form.copies, version: form.version, genres: form.genre.split(',').map(g => g.trim()).filter(Boolean) }
         : { id: movie.id };
       club.busy = true;
       club.adminMessage = '';
       try {
         await remote.request('admin/' + action, data, club.user.id);
         club.pendingRemoval = null;
-        if (action === 'add') club.adminForm = emptyMovieForm();
-        club.adminMessage = action === 'add' ? 'Película agregada al catálogo.' : action === 'remove' ? 'Película retirada del catálogo.' : 'Película restaurada en el catálogo.';
+        if (saving) club.adminForm = emptyMovieForm();
+        const messages = { add: 'Película agregada al catálogo.', update: 'Cambios guardados.', remove: 'Película retirada del catálogo.', restore: 'Película restaurada en el catálogo.' };
+        club.adminMessage = messages[action];
         await club.loadDashboard();
         await store.refreshFromStorage();
       } catch (error) { club.adminMessage = error.message; }

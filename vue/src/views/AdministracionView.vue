@@ -27,8 +27,8 @@ const club = useClub();
       </dl>
     </section>
     <section class="member-panel" aria-labelledby="alta-titulo">
-      <h2 id="alta-titulo">Agregar película</h2>
-      <FormularioPelicula :user-id="club.user.id" :form="club.adminForm" :disabled="club.busy || club.adminLoading" @guardar="club.changeCatalog('add')" />
+      <h2 id="alta-titulo">{{ club.adminForm.version ? "Editar película" : "Agregar película" }}</h2>
+      <FormularioPelicula :user-id="club.user.id" :form="club.adminForm" :disabled="club.busy || club.adminLoading" @guardar="club.changeCatalog(club.adminForm.version ? 'update' : 'add')" @cancelar="club.cancelEdit" />
     </section>
     <section class="member-panel" aria-labelledby="inventario-titulo">
       <h2 id="inventario-titulo">Inventario</h2>
@@ -38,6 +38,7 @@ const club = useClub();
       <ul class="admin-inventory">
         <li v-for="movie in club.inventory" :key="movie.id">
           <div><strong>{{ movie.title }}</strong><small>{{ movie.id }} · {{ movie.copies }} ejemplar{{ movie.copies === 1 ? '' : 'es' }} · {{ movie.active ? 'En catálogo' : 'Retirada' }}</small></div>
+          <button v-if="club.pendingRemoval !== movie.id" class="button button--secondary" type="button" :disabled="club.busy || club.adminLoading" @click="club.editMovie(movie)">Editar</button>
           <div v-if="club.pendingRemoval === movie.id" class="admin-confirm">
             <p>¿Retirar «{{ movie.title }}»? Saldrá de los carritos y favoritos. Los alquileres podrán devolverse.</p>
             <button class="button button--secondary" type="button" :disabled="club.busy" @click="club.pendingRemoval = null">Cancelar</button>

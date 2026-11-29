@@ -7,7 +7,7 @@ const props = defineProps({
   userId: { type: String, required: true },
   disabled: Boolean
 });
-const emit = defineEmits(['guardar']);
+const emit = defineEmits(['guardar', 'cancelar']);
 const buscando = ref(false);
 const aviso = ref('');
 let version = 0;
@@ -52,7 +52,7 @@ async function buscar() {
   <form class="admin-form" @submit.prevent="emit('guardar')">
     <div class="form-field">
       <label for="alta-imdb">Identificador IMDb</label>
-      <input id="alta-imdb" v-model.trim="form.id" pattern="tt[0-9]{7,10}" placeholder="tt0107290" maxlength="12" required>
+      <input id="alta-imdb" v-model.trim="form.id" :readonly="Boolean(form.version)" pattern="tt[0-9]{7,10}" placeholder="tt0107290" maxlength="12" required>
     </div>
     <div class="form-field">
       <button type="button" class="button button--secondary" :disabled="disabled || buscando" @click="buscar">Buscar en Cinemeta</button>
@@ -64,7 +64,7 @@ async function buscar() {
     </div>
     <div class="form-field">
       <label for="alta-ejemplares">Total de ejemplares</label>
-      <input id="alta-ejemplares" v-model.number="form.copies" type="number" min="1" max="10000" step="1" required>
+      <input id="alta-ejemplares" v-model.number="form.copies" type="number" :min="form.version ? 0 : 1" max="10000" step="1" required>
     </div>
     <div class="form-field">
       <label for="alta-anio">Año de estreno (opcional)</label>
@@ -83,7 +83,8 @@ async function buscar() {
       <textarea id="alta-sinopsis" v-model.trim="form.overview" rows="3" maxlength="10000"></textarea>
     </div>
     <div class="admin-wide">
-      <button class="button button--primary" type="submit" :disabled="disabled || buscando">Agregar al catálogo</button>
+      <button class="button button--primary" type="submit" :disabled="disabled || buscando">{{ form.version ? 'Guardar cambios' : 'Agregar al catálogo' }}</button>
+      <button v-if="form.version" type="button" class="button button--secondary" :disabled="disabled" @click="emit('cancelar')">Cancelar edición</button>
     </div>
   </form>
 </template>
