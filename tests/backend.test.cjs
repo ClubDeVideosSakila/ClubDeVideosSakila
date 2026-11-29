@@ -26,7 +26,12 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
   await pool.query(schema);
   await seedCatalog(pool);
   const movie = { id:'tt'+randomInt(100000000,900000000),title:'Test movie',originalTitle:'Test movie',year:1994,runtime:142,genres:['Drama'],certification:'Sin clasificación',overview:'Sinopsis.',cast:['Actor'],poster:'',language:'No disponible',trailer:null };
-  const server = createServer({ pool,origin:'http://sakila.test' });
+  const movieAPI = { async getMovie(id) {
+    if (id === 'tt0000000') throw Object.assign(new Error('Ausente'), {status:404});
+    if (id === 'tt0000001') throw new Error('Proveedor temporalmente desconectado');
+    return {...movie,id,title:'Ficha externa',genres:['Drama','Aventura'],overview:'Una sinopsis de prueba.'};
+  } };
+  const server = createServer({ pool,origin:'http://sakila.test',movieAPI });
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -63,7 +68,7 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
     admin = await request('login', { email: adminEmail, password: adminPassword });
     assert.equal(admin.body.user.role,'admin');
     assert.equal((await request('session',undefined,admin.cookie)).body.user.role,'admin');
-    for (const [route, data] of [['dashboard',undefined],['add',movie],['remove',{id:movie.id}],['restore',{id:movie.id}]]) {
+    for (const [route, data] of [['dashboard',undefined],['lookup/'+movie.id,undefined],['update',movie],['add',movie],['remove',{id:movie.id}],['restore',{id:movie.id}]]) {
       assert.equal((await request('admin/'+route,data)).status,401);
       assert.equal((await request('admin/'+route,data,a.cookie)).status,403);
     }
@@ -71,6 +76,15 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
     assert.equal((await request('admin/add',{...movie,copies:0},admin.cookie)).status,400);
     assert.equal((await request('admin/add',{...movie,copies:5},admin.cookie)).status,200);
     assert.equal((await request('admin/add',{...movie,copies:5},admin.cookie)).status,409);
+  });
+  await t.test('buscar una ficha distingue ID inválido, ausencia y caída del proveedor sin modificar el catálogo',async () => {
+    const before = (await request('catalog')).body.movies.length;
+    assert.equal((await request('admin/lookup/invalido',undefined,admin.cookie)).status,400);
+    assert.equal((await request('admin/lookup/tt0000000',undefined,admin.cookie)).status,404);
+    assert.equal((await request('admin/lookup/tt0000001',undefined,admin.cookie)).status,502);
+    const result = await request('admin/lookup/'+movie.id,undefined,admin.cookie);
+    assert.equal(result.body.movie.title,'Ficha externa');
+    assert.equal((await request('catalog')).body.movies.length,before);
   });
   await t.test('carrito y favoritos aislados, días validados y metadatos del servidor',async () => {
     const result = await request('actions/addToCart',{ id:movie.id,days:3,totalCents:1,movie:{ title:'Manipulado' } },a.cookie);
@@ -126,6 +140,17 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
     const before = await stats();
     await request('actions/addToCart',{id:movie.id,days:1},a.cookie);
     const loan = (await request('actions/checkout',{},a.cookie)).body.result[0];
+    const row = (await request('admin/dashboard',undefined,admin.cookie)).body.movies.find(m => m.id === movie.id);
+    const changes = { id:movie.id,title:'Ficha revisada',copies:0,year:1998,genres:['Drama'],overview:'Revisada',poster:'',version:row.version };
+    assert.equal((await request('admin/update',changes,admin.cookie)).status,409);
+    changes.copies = 2;
+    assert.equal((await request('admin/update',changes,admin.cookie)).status,200);
+    assert.equal((await request('admin/update',changes,admin.cookie)).status,409);
+    const catalog = (await request('catalog')).body;
+    assert.equal(catalog.availability[movie.id],1);
+    const revised = catalog.movies.find(m=>m.id===movie.id);
+    assert.equal(revised.title,changes.title);
+    assert.deepEqual(revised.cast,movie.cast);
     const during = await stats();
     assert.equal(during.active, before.active+1);
     assert.equal(during.rentals, before.rentals+1);
@@ -140,6 +165,20 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
     assert.equal(after.returned, before.returned+1);
     assert.equal((await request('admin/restore',{id:movie.id},admin.cookie)).status,200);
     assert.ok((await request('catalog')).body.movies.some(x=>x.id===movie.id));
+  });
+  await t.test('cambio de clave verifica la anterior y revoca solo las sesiones del titular',async () => {
+    const nueva = 'clave-nueva-segura-123';
+    const correo = randomUUID()+'@test.example';
+    const first = await request('register',{name:'Socio Clave',email:correo,password});
+    const second = await request('login',{email:correo,password});
+    assert.equal((await request('account/password',{currentPassword:password,newPassword:nueva})).status,401);
+    assert.equal((await request('account/password',{currentPassword:'X'.repeat(12),newPassword:nueva},first.cookie)).status,401);
+    assert.equal((await request('account/password',{currentPassword:password,newPassword:'corta'},first.cookie)).status,400);
+    assert.equal((await request('account/password',{currentPassword:password,newPassword:nueva},first.cookie)).status,200);
+    assert.equal((await request('session',undefined,second.cookie)).body.user,null);
+    assert.equal((await request('login',{email:correo,password})).status,401);
+    assert.equal((await request('login',{email:correo,password:nueva})).status,200);
+    assert.equal((await request('session',undefined,admin.cookie)).body.user.role,'admin');
   });
   await t.test('logout revoca la sesión en el servidor',async () => {
     assert.equal((await request('logout',{},a.cookie)).status,200);
@@ -193,10 +232,39 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
       assert.ok(w.document.querySelector('#stats-titulo'));
       assert.ok(app.dashboard.stats.rentals>=2);
       const addedId = 'tt'+randomInt(100000000,900000000);
-      app.adminForm={id:addedId,title:'Estreno del club',copies:2,year:2024,genre:'Drama',poster:'',overview:''};
+      const waitFor = async condition => {
+        for (let n=0;n<150;n++) { if (condition()) return; await new Promise(resolve=>setTimeout(resolve,10)); }
+        assert.ok(condition(),'No se completó el cambio en el formulario');
+      };
+      const within = selector => w.document.querySelector('.admin-form '+selector);
+      app.adminForm.id = 'tt0000001';
+      app.adminForm.title = 'Borrador manual';
+      await w.SakilaTest.nextTick();
+      within('[type=button]').click();
+      await waitFor(()=>within('[role=status]')?.textContent.includes('manualmente'));
+      assert.equal(app.adminForm.title,'Borrador manual');
+      app.adminForm.id = addedId;
+      await w.SakilaTest.nextTick();
+      within('[type=button]').click();
+      await waitFor(()=>app.adminForm.title === 'Ficha externa');
+      assert.equal(app.adminForm.year,movie.year);
+      assert.equal(app.adminForm.genre,'Drama, Aventura');
+      app.adminForm.title = 'Estreno revisado';
+      app.adminForm.copies = 2;
       await app.changeCatalog('add');
       assert.ok(app.inventory.some(m=>m.id===addedId && m.active));
       const row=[...w.document.querySelectorAll('.admin-inventory li')].find(el=>el.textContent.includes(addedId));
+      [...row.querySelectorAll('button')].find(button=>button.textContent==='Editar').click();
+      await w.SakilaTest.nextTick();
+      assert.equal(within('#alta-imdb').readOnly,true);
+      assert.equal(app.adminForm.title,'Estreno revisado');
+      app.adminForm.title='Edición compartida';
+      app.adminForm.copies=4;
+      within('[type=submit]').click();
+      await waitFor(()=>!app.busy && app.inventory.some(m=>m.id===addedId && m.title==='Edición compartida' && m.copies===4));
+      const publicCatalog = (await request('catalog')).body;
+      assert.equal(publicCatalog.availability[addedId],4);
+      assert.equal(publicCatalog.movies.find(m=>m.id===addedId).title,'Edición compartida');
       [...row.querySelectorAll('button')].find(button=>button.textContent==='Retirar').click();
       await w.SakilaTest.nextTick();
       assert.match(row.textContent,/Confirmar retiro/);
