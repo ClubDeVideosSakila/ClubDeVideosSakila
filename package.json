@@ -15,9 +15,11 @@
     "predev": "npm run build",
     "dev:vue": "vite",
     "serve": "node server/start.cjs",
-    "pretest": "npm run build && vite build --config tests/vite.config.mjs"
+    "pretest": "npm run build && vite build --config tests/vite.config.mjs",
+    "demo": "npm run build && node scripts/demo.cjs"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.0",
     "@vitejs/plugin-vue": "6.0.11",
     "jsdom": "30.1.3",
     "vite": "7.3.8"

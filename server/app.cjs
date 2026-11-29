@@ -22,10 +22,13 @@ async function readBody(request) {
     return data;
   } catch { throw fail('JSON no válido.'); }
 }
-function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = false, movieAPI = require('../shared/cinemeta.mjs') } = {}) {
+function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = false, demo = false, movieAPI = require('../shared/cinemeta.mjs') } = {}) {
   const repo = pool ? createRepository(pool) : null;
   const attempts = new Map();
-  const cookie = token => `sakila_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${token ? 604800 : 0}${secure ? '; Secure' : ''}`;
+  const cookieName = demo ? 'sakila_demo_session' : 'sakila_session';
+  const tokenPattern = new RegExp('(?:^|;\\s*)' + cookieName + '=([a-f0-9]{64})(?:;|$)');
+  const tokenFrom = request => tokenPattern.exec(request.headers.cookie || '')?.[1];
+  const cookie = token => `${cookieName}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${token ? 604800 : 0}${secure ? '; Secure' : ''}`;
   function send(res, status, data) {
     res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store' });
     res.end(JSON.stringify(data));
@@ -39,7 +42,7 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
     attempts.set(key, entry);
   }
   async function session(request) {
-    const token = /(?:^|;\s*)sakila_session=([a-f0-9]{64})(?:;|$)/.exec(request.headers.cookie || '')?.[1];
+    const token = tokenFrom(request);
     if (!token) return null;
     const result = await pool.query('SELECT u.id,u.nombre AS name,u.correo AS email,u.rol AS role FROM club.sesiones s JOIN club.socios u ON u.id=s.socio_id WHERE s.hash_token=$1 AND s.fecha_expiracion>now()', [digest(token)]);
     const user = result.rows[0] || null;
@@ -60,7 +63,7 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
           if (!pool) return send(res,200,{ user:null, configured:false });
           const user = await session(req);
           await pool.query('SELECT 1 FROM club.socios LIMIT 1');
-          return send(res,200,{ user, configured:true, state:user ? await repo.getState(user.id) : null });
+          return send(res,200,{ user, configured:true, demo, state:user ? await repo.getState(user.id) : null });
         }
         if (pathname === '/api/catalog' && req.method === 'GET') return send(res,200,await getCatalog(pool));
         if (!pool) throw fail('Configura PostgreSQL para utilizar tu cuenta. Puedes explorar en modo invitado.',503);
@@ -131,7 +134,7 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
         }
         if (pathname === '/api/logout') {
           await session(req);
-          const token = /sakila_session=([a-f0-9]{64})/.exec(req.headers.cookie || '')?.[1];
+          const token = tokenFrom(req);
           if (token) await pool.query('DELETE FROM club.sesiones WHERE hash_token=$1', [digest(token)]);
           res.setHeader('Set-Cookie',cookie(''));
           return send(res,200,{ ok:true });

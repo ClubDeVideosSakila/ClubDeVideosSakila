@@ -46,6 +46,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
     page,
     user: null,
     accountReady: false,
+    demo: false,
     remoteCatalog: Boolean(remote) && location.protocol !== "file:",
     sessionLoading: Boolean(remote),
     accountMessage: '',
@@ -231,6 +232,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
       try {
         const result = await remote.request('session');
         club.accountReady = result.configured;
+        club.demo = result.demo === true;
         const changed = club.user?.id !== result.user?.id;
         club.user = result.user;
         if (changed) {
@@ -671,6 +673,10 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
     },
 
     async sendReservationEmail(rentals, email) {
+      if (club.demo) {
+        club.emailStatus = 'Reserva de prueba registrada. Puedes descargar el comprobante.';
+        return;
+      }
       const appElement = document.getElementById("app");
       const config = appElement ? appElement.dataset : {};
 

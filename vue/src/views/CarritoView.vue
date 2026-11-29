@@ -56,7 +56,7 @@ const club = useClub();
         <div class="form-field reservation-email-field">
           <label for="correo-reserva">Correo electrónico para recibir el comprobante</label>
           <input type="email" id="correo-reserva" name="correo_cliente" v-model.trim="club.customerEmail" autocomplete="email" maxlength="254" placeholder="nombre@correo.com" required aria-describedby="correo-reserva-ayuda">
-          <p id="correo-reserva-ayuda">Te enviaremos el resumen de tu reserva a esta dirección.</p>
+          <p id="correo-reserva-ayuda">{{ club.demo ? 'En la demo puedes descargar el comprobante de prueba.' : 'Te enviaremos el resumen de tu reserva a esta dirección.' }}</p>
         </div>
 
         <button class="button button--primary" type="submit" :disabled="club.checkoutInvalid || club.cartCount === 0">Confirmar reserva</button>

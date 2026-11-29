@@ -57,3 +57,7 @@ Ejecuta `npm test` tras instalar las dependencias. Para incluir las pruebas con 
 La [guía de PostgreSQL](database/LEEME.md) detalla la instalación y las tablas. La [guía de EmailJS](database/CORREO-ALQUILERES.md) explica cómo configurar las confirmaciones por correo.
 
 Para cambiar la contraseña desde la terminal, ejecuta `npm run cuenta:clave -- tu-correo@ejemplo.com`. Introduce la contraseña actual y la nueva cuando se soliciten.
+
+## Demo temporal
+
+Ejecuta `npm run demo` y abre `http://127.0.0.1:8766/#/cuenta`. Elige **Probar como administrador** o **Probar como socio**. La demo utiliza PGlite en memoria, con dos cuentas y dos alquileres de ejemplo. Los cambios duran mientras ese proceso esté abierto. El modo de prueba desactiva los envíos de EmailJS. El servidor de producción usa `npm start` y `DATABASE_URL`.

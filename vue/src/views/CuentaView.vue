@@ -2,6 +2,11 @@
 import { useClub } from '../composables/useClub.js';
 import CambioClave from '../components/CambioClave.vue';
 const club = useClub();
+function probarCuenta(rol) {
+  club.authMode = 'login';
+  club.auth = { name: '', email: rol + '@sakila.test', password: 'SakilaDemo123' };
+  return club.authenticate();
+}
 </script>
 
 <template>
@@ -19,6 +24,12 @@ const club = useClub();
         <button type="button" class="logout-button" @click="club.logout" :disabled="club.busy || club.authBusy">Cerrar sesión</button>
       </template>
       <template v-else>
+        <section v-if="club.demo" class="import-panel" aria-label="Cuentas de demostración">
+          <h2>Probar el club</h2>
+          <p>Los datos de las cuentas de prueba se reinician al cerrar el servidor.</p>
+          <button class="button button--primary" type="button" :disabled="club.authBusy" @click="probarCuenta('admin')">Probar como administrador</button>
+          <button class="button button--secondary" type="button" :disabled="club.authBusy" @click="probarCuenta('socio')">Probar como socio</button>
+        </section>
         <div class="auth-tabs" role="group" aria-label="Acceso al club"><button type="button" :aria-pressed="club.authMode === 'login'" @click="club.authMode = 'login'" :disabled="club.authBusy">Iniciar sesión</button><button type="button" :aria-pressed="club.authMode === 'register'" @click="club.authMode = 'register'" :disabled="club.authBusy">Crear cuenta</button></div>
         <h2>{{ club.authMode === 'login' ? 'Tu próxima sesión empieza aquí.' : 'Hazte un lugar en el club.' }}</h2>
         <form @submit.prevent="club.authenticate" class="account-form">
