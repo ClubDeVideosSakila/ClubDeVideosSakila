@@ -265,20 +265,39 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
       finally { club.authBusy = false; }
     },
 
+    endSession() {
+      club.user = null;
+      club.dashboard = null;
+      club.adminMessage = '';
+      club.pendingRemoval = null;
+      club.adminForm = emptyMovieForm();
+      if (club.page === 'admin') club.syncRoute();
+      club.customerEmail = '';
+      club.emailStatus = '';
+      club.switchStore(localStore);
+    },
+
+    async changePassword(currentPassword, newPassword) {
+      if (club.busy || club.authBusy || !club.user) return false;
+      club.authBusy = true;
+      try {
+        await remote.request('account/password', { currentPassword, newPassword }, club.user.id);
+        club.endSession();
+        club.authMode = 'login';
+        club.auth.password = '';
+        club.accountMessage = 'Contraseña actualizada. Inicia sesión con tu nueva clave.';
+        return true;
+      } catch (error) {
+        club.accountMessage = error.message;
+        return false;
+      } finally { club.authBusy = false; }
+    },
     async logout() {
       if (club.busy || club.authBusy) return;
       club.authBusy = true;
       try {
         await remote.request('logout', {}, club.user.id);
-        club.user = null;
-        club.dashboard = null;
-        club.adminMessage = '';
-        club.pendingRemoval = null;
-        club.adminForm = emptyMovieForm();
-        if (club.page === 'admin') club.syncRoute();
-        club.customerEmail = '';
-        club.emailStatus = '';
-        club.switchStore(localStore);
+        club.endSession();
         club.accountMessage = 'Sesión cerrada. Has vuelto a tus datos de invitado.';
       } catch (error) { club.accountMessage = error.message; }
       finally { club.authBusy = false; }

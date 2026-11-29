@@ -1,5 +1,6 @@
 <script setup>
 import { useClub } from '../composables/useClub.js';
+import CambioClave from '../components/CambioClave.vue';
 const club = useClub();
 </script>
 
@@ -14,6 +15,7 @@ const club = useClub();
         <a class="button button--primary" href="#/mi-club">Ir a mis alquileres →</a>
         <a v-if="club.isAdmin" class="button button--secondary" href="#/admin">Administrar el club</a>
         <div v-if="club.guestItems" class="import-panel"><h3>Trae tu selección contigo</h3><p>Puedes incorporar el carrito y los favoritos de invitado a esta cuenta. Los préstamos de demostración no se importan.</p><button type="button" @click="club.importGuest" :disabled="club.busy || club.authBusy">Incorporar mi selección</button></div>
+        <CambioClave />
         <button type="button" class="logout-button" @click="club.logout" :disabled="club.busy || club.authBusy">Cerrar sesión</button>
       </template>
       <template v-else>

@@ -2,7 +2,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { hashPassword, verifyPassword } = require('./credenciales.cjs');
+const { cambiarClave, hashPassword, verifyPassword } = require('./credenciales.cjs');
 const { createRepository, fail } = require('./repository.cjs');
 const { getCatalog, getDashboard, addMovie, setMovieActive } = require('./catalog.cjs');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -53,7 +53,7 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
     try {
       const pathname = decodeURIComponent(new URL(req.url, origin).pathname);
       if (pathname.startsWith('/api/')) {
-        limit(req, ['/api/login','/api/register'].includes(pathname));
+        limit(req, ['/api/login','/api/register','/api/account/password'].includes(pathname));
         if (!['GET','POST'].includes(req.method)) throw fail('Método no permitido.',405);
         if (req.method === 'POST' && req.headers.origin !== origin) throw fail('Origen de solicitud no permitido.',403);
         if (pathname === '/api/session' && req.method === 'GET') {
@@ -91,11 +91,12 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
           const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
           const password = body.password;
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || typeof password !== 'string' || password.length < 10 || password.length > 128) throw fail('Usa un correo válido y una contraseña de 10 a 128 caracteres.');
-          let user;
+          let user, verifiedHash;
           if (pathname === '/api/register') {
             const name = typeof body.name === 'string' ? body.name.trim() : '';
             if (name.length < 2 || name.length > 80) throw fail('Escribe un nombre de 2 a 80 caracteres.');
             const hash = await hashPassword(password);
+            verifiedHash = hash;
             try {
               user = (await pool.query('INSERT INTO club.socios(id,nombre,correo,hash_contrasena) VALUES($1,$2,$3,$4) RETURNING id,nombre AS name,correo AS email,rol AS role', [crypto.randomUUID(),name,email,hash])).rows[0];
             } catch (e) { if (e.code === '23505') throw fail('No se pudo crear la cuenta con ese correo. Prueba iniciar sesión.',409); throw e; }
@@ -103,11 +104,16 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
             const row = (await pool.query('SELECT id,nombre AS name,correo AS email,rol AS role,hash_contrasena AS password_hash FROM club.socios WHERE correo=$1', [email])).rows[0];
             const valid = await verifyPassword(password, row?.password_hash || '00000000000000000000000000000000:' + '0'.repeat(128));
             if (!row || !valid) throw fail('Correo o contraseña incorrectos.',401);
+            verifiedHash = row.password_hash;
             user = { id:row.id,name:row.name,email:row.email,role:row.role };
           }
           const token = crypto.randomBytes(32).toString('hex');
           await pool.query('DELETE FROM club.sesiones WHERE fecha_expiracion<=now()');
-          await pool.query("INSERT INTO club.sesiones(hash_token,socio_id,fecha_expiracion) VALUES($1,$2,now()+interval '7 days')", [digest(token),user.id]);
+          const issued = await pool.query(`
+            WITH verified AS (SELECT id FROM club.socios WHERE id=$2 AND hash_contrasena=$3 FOR SHARE)
+            INSERT INTO club.sesiones(hash_token,socio_id,fecha_expiracion)
+            SELECT $1,id,now()+interval '7 days' FROM verified`, [digest(token), user.id, verifiedHash]);
+          if (!issued.rowCount) throw fail('Las credenciales cambiaron. Vuelve a iniciar sesión.',401);
           res.setHeader('Set-Cookie',cookie(token));
           return send(res,200,{ user, configured:true, state:await repo.getState(user.id) });
         }
@@ -120,6 +126,11 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
         }
         const user = await session(req);
         if (!user) throw fail('Tu sesión terminó. Vuelve a iniciar sesión.',401);
+        if (pathname === '/api/account/password') {
+          await cambiarClave(pool, user.id, body.currentPassword, body.newPassword);
+          res.setHeader('Set-Cookie',cookie(''));
+          return send(res,200,{ ok:true });
+        }
         const match = /^\/api\/actions\/([a-zA-Z]+)$/.exec(pathname);
         if (!match) throw fail('Recurso no encontrado.',404);
         return send(res,200,await repo.mutate(user.id,match[1],body));

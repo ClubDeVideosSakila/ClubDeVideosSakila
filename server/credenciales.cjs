@@ -20,15 +20,20 @@ async function cambiarClave(pool, socioId, actual, nueva) {
     throw fail('Revisa el correo y la contraseña actual.', 401);
   }
   const hash = await hashPassword(nueva);
-  const resultado = await pool.query(`
-    WITH cambio AS (
-      UPDATE club.socios SET hash_contrasena=$1
-      WHERE id=$2 AND hash_contrasena=$3 RETURNING id
-    ), cierre AS (
-      DELETE FROM club.sesiones s USING cambio c WHERE s.socio_id=c.id
-    )
-    SELECT id FROM cambio`, [hash, cuenta.id, cuenta.hash_contrasena]);
-  if (!resultado.rows.length) throw fail('La cuenta cambió durante la operación. Vuelve a intentarlo.', 409);
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    const result = await db.query(
+      'UPDATE club.socios SET hash_contrasena=$1 WHERE id=$2 AND hash_contrasena=$3',
+      [hash, cuenta.id, cuenta.hash_contrasena]
+    );
+    if (!result.rowCount) throw fail('La cuenta cambió durante la operación. Vuelve a intentarlo.', 409);
+    await db.query('DELETE FROM club.sesiones WHERE socio_id=$1', [cuenta.id]);
+    await db.query('COMMIT');
+  } catch (error) {
+    await db.query('ROLLBACK');
+    throw error;
+  } finally { db.release(); }
 }
 
 module.exports = { cambiarClave, hashPassword, verifyPassword };
