@@ -1,5 +1,5 @@
 const { randomUUID } = require('node:crypto');
-const D = require('../vue/js/domain.js');
+const D = require('../shared/domain.mjs');
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 
 function createRepository(pool) {

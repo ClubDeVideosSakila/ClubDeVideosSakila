@@ -1,4 +1,4 @@
-const { validateMovie, dateKey } = require('../vue/js/domain.js');
+const { validateMovie, dateKey } = require('../shared/domain.mjs');
 const { fail } = require('./repository.cjs');
 
 const initialCatalog = require('../json/catalogo.json');

@@ -6,7 +6,7 @@ const { hashPassword, verifyPassword } = require('./credenciales.cjs');
 const { createRepository, fail } = require('./repository.cjs');
 const { getCatalog, getDashboard, addMovie, setMovieActive } = require('./catalog.cjs');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
-const root = path.resolve(__dirname, '../vue');
+const root = path.resolve(__dirname, '../dist');
 const types = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp' };
 
 async function readBody(request) {

@@ -7,7 +7,7 @@ const { Pool } = require('pg');
 const { createServer, hashPassword, verifyPassword } = require('../server/app.cjs');
 const { seedCatalog } = require('../server/catalog.cjs');
 const { execFileSync } = require('node:child_process');
-const D = require('../vue/js/domain.js');
+const D = require('../shared/domain.mjs');
 
 test('contraseñas con sal y verificación segura', async () => {
   const hash = await hashPassword('una-frase-muy-segura');
@@ -160,10 +160,9 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
       if (res.headers.has('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0];
       return res;
     };
-    for (const name of ['vendor/vue.global.prod.js','domain.js','store.js','remote-store.js']) w.eval(fs.readFileSync(path.join(__dirname,'../vue/js',name),'utf8'));
-    w.SakilaAPI = { async loadCatalog() { return [movie]; },async getMovie() { return movie; },getStatus() { return {warning:''}; } };
-    w.eval(fs.readFileSync(path.join(__dirname,'../vue/js/main.js'),'utf8'));
-    const app = w.SakilaApp;
+    w.eval(fs.readFileSync(path.join(__dirname,'.build/portal.js'),'utf8'));
+    const mounted = w.SakilaTest.mountClub();
+    const app = mounted.club;
     try {
       for (let n=0;app.sessionLoading && n<100;n++) await new Promise(r=>setTimeout(r,10));
       assert.equal(app.accountReady,true);
@@ -199,7 +198,7 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
       assert.ok(app.inventory.some(m=>m.id===addedId && m.active));
       const row=[...w.document.querySelectorAll('.admin-inventory li')].find(el=>el.textContent.includes(addedId));
       row.querySelector('button').click();
-      await w.Vue.nextTick();
+      await w.SakilaTest.nextTick();
       assert.match(row.textContent,/Confirmar retiro/);
       row.querySelector('.button--primary').click();
       for (let n=0;app.busy && n<100;n++) await new Promise(r=>setTimeout(r,10));
@@ -207,6 +206,6 @@ test('PostgreSQL real: cuentas, aislamiento, existencias, transacciones y devolu
       await app.logout();
       assert.equal(w.document.querySelector('#stats-titulo'),null);
       assert.deepEqual(errors,[]);
-    } finally { app.$.appContext.app.unmount(); dom.window.close(); }
+    } finally { mounted.app.unmount(); dom.window.close(); }
   });
 });
