@@ -68,7 +68,7 @@ Cada película comienza con cinco ejemplares. Para cambiar existencias, mantén 
 UPDATE club.peliculas SET ejemplares = 10 WHERE id = 'tt0111161';
 ```
 
-Los precios iniciales son Bs 10 por día y Bs 5 por día de retraso; se fijan en `vue/js/domain.js` y el servidor los verifica. Las reservas guardan las tarifas aplicadas, para que las devoluciones mantengan su tarifa histórica. Las multas y los cobros son una simulación académica.
+Los precios iniciales son Bs 10 por día y Bs 5 por día de retraso; se fijan en `shared/domain.mjs` y el servidor los verifica. Las reservas guardan las tarifas aplicadas, para que las devoluciones mantengan su tarifa histórica. Las multas y los cobros son una simulación académica.
 
 ## Respaldo y operación
 
@@ -90,3 +90,7 @@ npm test
 Las pruebas insertan datos ficticios en esa base y no los eliminan. No apuntes a una base de trabajo. Sin esa variable, se ejecutan las pruebas locales y se omite la suite PostgreSQL.
 
 Las consultas usan parámetros y las transacciones mantienen el mismo cliente, como indica la [documentación de node-postgres](https://node-postgres.com/features/transactions). La creación de la base se entrega aparte porque [PostgreSQL no permite `CREATE DATABASE` dentro de una transacción](https://www.postgresql.org/docs/18/sql-createdatabase.html).
+
+## Trasladar una instalación con datos
+
+Con pgAdmin usa **Backup** en la base de origen (formato Custom). Crea una base de destino vacía y restaura el archivo mediante **Restore** con las credenciales del destino. Conserva una copia del respaldo. Si el proveedor usa otro propietario, configura la restauración sin propietario ni privilegios del servidor anterior. Comprueba el conteo de socios, películas y alquileres antes de apuntar `DATABASE_URL` al nuevo destino. Guarda esa URL en el entorno privado del servicio. El archivo `.env.example` solo contiene ejemplos.
