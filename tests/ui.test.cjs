@@ -124,7 +124,7 @@ test('cambiar de vista descarta respuestas pendientes y desmonta el tráiler', a
   assert.deepEqual(ui.errors, []);
 });
 
-test('las nueve vistas del único index montan sus plantillas reales con Vue', async t => {
+test('las nueve rutas montan sus componentes Vue reales', async t => {
   for (const name of ['index.html', 'catalogo.html', 'pelicula.html', 'carrito.html', 'mi-club.html', 'favoritos.html', 'ayuda.html', 'cuenta.html', 'admin.html']) {
     const ui = await openPage(t, name);
     assert.equal(ui.doc.querySelectorAll('h1').length, 1, name);
