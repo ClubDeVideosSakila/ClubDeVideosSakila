@@ -324,8 +324,11 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
 
     async changeCatalog(action, movie) {
       if (club.busy || club.adminLoading || !club.isAdmin) return;
+      const form = club.adminForm;
+      const source = form.sourceMovie?.id === form.id ? form.sourceMovie : {};
       const data = action === 'add'
-        ? { ...club.adminForm, year: club.adminForm.year || null, genres: club.adminForm.genre.split(',').map(g => g.trim()).filter(Boolean) }
+        ? { ...source, id: form.id, title: form.title, year: form.year || null, poster: form.poster,
+            overview: form.overview, copies: form.copies, genres: form.genre.split(',').map(g => g.trim()).filter(Boolean) }
         : { id: movie.id };
       club.busy = true;
       club.adminMessage = '';

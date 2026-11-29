@@ -28,7 +28,7 @@ const club = useClub();
     </section>
     <section class="member-panel" aria-labelledby="alta-titulo">
       <h2 id="alta-titulo">Agregar película</h2>
-      <FormularioPelicula :form="club.adminForm" :disabled="club.busy || club.adminLoading" @guardar="club.changeCatalog('add')" />
+      <FormularioPelicula :user-id="club.user.id" :form="club.adminForm" :disabled="club.busy || club.adminLoading" @guardar="club.changeCatalog('add')" />
     </section>
     <section class="member-panel" aria-labelledby="inventario-titulo">
       <h2 id="inventario-titulo">Inventario</h2>
