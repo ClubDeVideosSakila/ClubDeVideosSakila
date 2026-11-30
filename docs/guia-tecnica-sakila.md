@@ -41,3 +41,42 @@ npm.cmd start
 * **Socio:** En Chrome o Edge abre una ventana privada (`Ctrl + Mayús + N`), entra a `http://127.0.0.1:8765/#/cuenta` e inicia sesión con un socio o pulsa **Crear cuenta**.
 
 Con PostgreSQL activo en la PC se pueden mostrar cuentas, inventario, alquileres y estadísticas sin internet. Las consultas nuevas a Cinemeta y recursos externos (carteles o tráileres) sí dependen de la conexión.
+
+
+
+---
+
+## 2. Abrir Sakila en la misma red Wi-Fi
+
+La computadora ejecuta Sakila y PostgreSQL; el celular solo necesita un navegador conectado a la misma red Wi-Fi privada.
+
+### Obtener la dirección IPv4
+
+Ejecuta en PowerShell y copia la **Dirección IPv4** del adaptador de LAN inalámbrica Wi-Fi (por ejemplo, `192.168.0.3`):
+
+```powershell
+ipconfig
+```
+
+### Iniciar el servidor para la red local
+
+Detén el servidor anterior con `Ctrl + C` y ejecuta estas líneas en PowerShell. Cuando `Read-Host` lo pida, escribe solo tu IPv4 y pulsa Enter:
+
+```powershell
+$ipSakila = Read-Host 'Escribe la IPv4 del Wi-Fi'
+$env:HOST = '0.0.0.0'
+$env:PORT = '8765'
+$env:APP_ORIGIN = 'http://' + $ipSakila + ':8765'
+$env:COOKIE_SECURE = 'false'
+npm.cmd start
+```
+
+Abre `http://<TU_IPV4>:8765/#/cuenta` tanto en la PC como en el celular. Los ajustes duran mientras esa terminal siga abierta y `DATABASE_URL` conserva la conexión local a PostgreSQL.
+
+### Comprobación y solución de errores
+
+* **Datos compartidos:** Como administrador en la PC revisa **Cuentas registradas**, crea un socio desde el celular y pulsa **Actualizar** en la PC; el contador debe subir en uno.
+* **Abre en la PC pero falla en el celular:** Verifica que ambos usen la misma Wi-Fi y la misma URL, revisa permisos de Node.js en el firewall de Windows para red privada y ten en cuenta que redes institucionales pueden aislar dispositivos.
+* **Error «Origen de solicitud no permitido»:** Abre exactamente la dirección configurada en `APP_ORIGIN` y reinicia el servidor si cambias esta variable.
+
+
