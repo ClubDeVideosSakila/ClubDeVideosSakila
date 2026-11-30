@@ -80,3 +80,31 @@ Abre `http://<TU_IPV4>:8765/#/cuenta` tanto en la PC como en el celular. Los aju
 * **Error «Origen de solicitud no permitido»:** Abre exactamente la dirección configurada en `APP_ORIGIN` y reinicia el servidor si cambias esta variable.
 
 
+
+---
+
+## 3. Cómo se forma una pantalla
+
+Al ejecutar `npm.cmd start`, npm lanza primero la compilación con Vite leyendo `vue/index.html` y los componentes para escribir la salida lista en `dist/`. Luego arranca `server/start.cjs` para servir la página junto con la API.
+
+### Flujo inicial
+
+* `index.html` en la raíz redirige a `dist/index.html`.
+* `vue/index.html` carga las hojas de estilo, crea el contenedor `id="app"` e importa `vue/src/main.ts`.
+* `vue/src/main.ts` ejecuta `mountClub()`, que monta `App.vue` dentro del contenedor.
+
+### Mapa de archivos y extensiones
+
+| Archivo / Extensión | Qué hace en Sakila |
+| :--- | :--- |
+| `App.vue` | Componente principal: mantiene cabecera y pie, comparte el estado del club y elige la vista según la ruta. |
+| `.html` y `.vue` | HTML define estructura; un `.vue` combina `<template>`, lógica `<script setup>` y estilos (agrupados en `vue/css/`). |
+| `.css` | Da estilo visual; `styles.css` agrupa variables, base, distribución, componentes, animaciones, administración y club. |
+| `.js` y `.ts` | JavaScript ejecuta la lógica y TypeScript añade tipado en desarrollo (ej. interfaz `Pelicula` en `vue/src/api/tipos.ts`). |
+| `.cjs` y `.mjs` | Módulos JS: CommonJS (`.cjs`) en el servidor (`require` / `module.exports`) y módulos compartidos (`.mjs`) reutilizables. |
+| `.json` y `.sql` | JSON almacena datos y respuestas de API (catálogo inicial); SQL define tablas y consultas en PostgreSQL. |
+
+El proyecto utiliza **JavaScript/TypeScript** (no Java). Para cambiar colores globales edita `vue/css/variables.css`; para editar la pantalla de cuenta abre `vue/src/views/CuentaView.vue`.
+
+
+
