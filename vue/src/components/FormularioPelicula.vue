@@ -2,16 +2,19 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { buscarFicha } from '../api/peliculas.ts';
 
+// El padre entrega el formulario y el estado de bloqueo; este componente emite guardar o cancelar.
 const props = defineProps({
   form: { type: Object, required: true },
   userId: { type: String, required: true },
   disabled: Boolean
 });
 const emit = defineEmits(['guardar', 'cancelar']);
+// Estado temporal de la consulta; version permite descartar respuestas de búsquedas anteriores.
 const buscando = ref(false);
 const aviso = ref('');
 let version = 0;
 
+// Invalida la búsqueda al cambiar el formulario o desmontar el componente.
 function cancelarBusqueda() {
   version++;
   buscando.value = false;
@@ -20,6 +23,7 @@ function cancelarBusqueda() {
 watch(() => [props.form, props.form.id, props.userId], cancelarBusqueda, { flush: 'sync' });
 onBeforeUnmount(cancelarBusqueda);
 
+// Valida el IMDb y completa desde Cinemeta solo los campos que no fueron editados durante la consulta.
 async function buscar() {
   const form = props.form;
   if (!/^tt\d{7,10}$/.test(form.id)) {
@@ -50,6 +54,7 @@ async function buscar() {
 
 <template>
   <form class="admin-form" @submit.prevent="emit('guardar')">
+    <!-- El navegador valida los campos requeridos, formatos y límites definidos en cada control. -->
     <div class="form-field">
       <label for="alta-imdb">Identificador IMDb</label>
       <input id="alta-imdb" v-model.trim="form.id" :readonly="Boolean(form.version)" pattern="tt[0-9]{7,10}" placeholder="tt0107290" maxlength="12" required>

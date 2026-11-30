@@ -2,6 +2,7 @@
 import { useClub } from '../composables/useClub.js';
 const club = useClub();
 import type { Pelicula } from '../api/tipos';
+// Recibe una película y, opcionalmente, si debe mostrarse con estilo de favorita.
 defineProps<{ movie: Pelicula; favorita?: boolean }>();
 </script>
 
@@ -26,6 +27,7 @@ defineProps<{ movie: Pelicula; favorita?: boolean }>();
 
     <p>{{ club.availabilityLabel(movie) }}</p>
 
+    <!-- El enlace abre la ficha para continuar con el alquiler; el botón alterna el favorito. -->
     <div class="movie-card__actions">
       <a class="button button--secondary" :href="club.movieUrl(movie)">Ver ficha y alquiler</a>
       <button type="button" :aria-pressed="club.isFavorite(movie.id)" :aria-label="(club.isFavorite(movie.id) ? 'Quitar de favoritos: ' : 'Guardar en favoritos: ') + movie.title" @click="club.toggleFavorite(movie)">{{ club.isFavorite(movie.id) ? 'Quitar de favoritos' : 'Guardar en favoritos' }}</button>

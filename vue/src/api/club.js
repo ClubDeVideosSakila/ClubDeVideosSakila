@@ -1,3 +1,4 @@
+// Centraliza las peticiones REST: credenciales, timeout y errores HTTP con su estado.
 async function request(path, data, userId) {
   const response = await fetch('/api/' + path, {
     method: data === undefined ? 'GET' : 'POST',
@@ -13,6 +14,7 @@ async function request(path, data, userId) {
   const result = await response.json();
   return result;
 }
+// Mantiene el estado de la cuenta y serializa sus acciones para evitar peticiones simultáneas.
 function createStore(initial, userId) {
   let state = initial;
   let warning = '';
@@ -43,6 +45,7 @@ function createStore(initial, userId) {
     toggleFavorite: movie => action('toggleFavorite', { id: movie.id }),
     checkout: () => action('checkout'),
     returnRental: id => action('returnRental', { id }),
+    // Vuelve a pedir al servidor el estado más reciente y comunica fallos a los suscriptores.
     refreshFromStorage() {
       const job = queue.then(async () => {
         try { emit((await request('state', undefined, userId)).state); }
