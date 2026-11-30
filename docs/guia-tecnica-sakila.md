@@ -108,3 +108,32 @@ El proyecto utiliza **JavaScript/TypeScript** (no Java). Para cambiar colores gl
 
 
 
+---
+
+## 4. Cómo leer los componentes de Vue
+
+Cada vista representa una pantalla y reutiliza componentes compartidos; tanto el catálogo como favoritos usan `TarjetaPelicula.vue`, por lo que un ajuste ahí se refleja en ambos lugares.
+
+### Ejemplo en `FormularioPelicula.vue`
+
+En `vue/src/components/FormularioPelicula.vue`:
+
+```html
+<input id="alta-titulo-pelicula" v-model.trim="form.title" maxlength="300" required>
+```
+
+* `v-model.trim` sincroniza el campo con `form.title` y quita espacios de los extremos.
+* `@click="buscar"` ejecuta `buscar()` al pulsar **Buscar en Cinemeta** para autocompletar la ficha.
+* `@submit.prevent` evita recargar la página y emite el evento `guardar` para que la vista de administración cree o actualice la película.
+
+### Dónde encontrar cada parte en `vue/src/`
+
+| Ubicación | Qué encontrarás |
+| :--- | :--- |
+| `views/` | Las 9 pantallas: Inicio, Catálogo, Ficha, Carrito, Mi club, Administración, Favoritos, Ayuda y Cuenta. |
+| `components/` | Marco común (`CabeceraClub`, `PieClub`) y piezas reutilizables (`TarjetaPelicula`, `FormularioPelicula`, `CambioClave`). |
+| `router/index.ts` | `readRoute()` lee la ruta tras `#` (como `#/cuenta`) para que `App.vue` muestre la vista correspondiente. |
+| `composables/useClub.js` | `createClub()` reúne sesión, catálogo, filtros, carrito y acciones; `useClub()` da acceso al estado desde vistas y componentes. |
+| `api/` y `stores/` | `api/club.js` envía peticiones `fetch`, `api/peliculas.ts` consulta fichas por ID y `stores/invitado.mjs` guarda el estado de invitado. |
+
+> **Seguridad:** Ocultar menús en la vista es solo control visual; el servidor vuelve a comprobar el rol al recibir cada operación administrativa.
