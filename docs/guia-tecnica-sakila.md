@@ -159,3 +159,28 @@ En `vue/src/components/FormularioPelicula.vue`:
 
 
 
+---
+
+## 6. Del botón a la base de datos
+
+Un endpoint combina un método HTTP (`GET` para consultar y `POST` para enviar acciones) con una ruta descrita en `docs/api.md`.
+
+### Flujo al agregar una película
+
+1. **Buscar:** `FormularioPelicula.vue` llama a `buscarFicha()` en `vue/src/api/peliculas.ts` y envía `GET /api/admin/lookup/tt0107290`. Node comprueba el rol, consulta Cinemeta y devuelve una ficha editable.
+2. **Guardar:** Al pulsar **Agregar al catálogo**, `changeCatalog()` envía `POST /api/admin/add`. `server/app.cjs` verifica sesión y permiso, y `addMovie()` en `server/catalog.cjs` valida los campos e inserta en `club.peliculas`.
+3. **Ver resultado:** Al recargar el catálogo, el navegador solicita `GET /api/catalog` y recibe las películas activas desde PostgreSQL (`json/catalogo.json` provee las fichas iniciales cargadas por `db:init`).
+
+### Otras operaciones principales
+
+| Acción | Código y efecto |
+| :--- | :--- |
+| **Cuenta y contraseña** | `POST /api/register` crea un socio y `POST /api/login` abre sesión con cookie `HttpOnly`. En `server/credenciales.cjs`, `cambiarClave()` verifica la clave actual, guarda el nuevo hash con `scrypt` y revoca sesiones previas. |
+| **Alquiler y devolución** | `server/repository.cjs` procesa `checkout` (comprueba stock y registra préstamo en transacción) y `returnRental` (fecha de devolución y multa si corresponde). `shared/domain.mjs` reúne reglas de días e importes. |
+| **Edición y retirada** | `updateMovie()` protege ejemplares prestados; `setMovieActive()` retira o restaura títulos limpiando carritos y favoritos sin perder historial ni devoluciones pendientes. |
+| **Estadísticas** | `GET /api/admin/dashboard` llama a `getDashboard()` para reunir inventario, cuentas, préstamos, devoluciones y multas. |
+
+### Prueba de principio a fin
+
+* **Verificación manual:** Edita una ficha como administrador, recarga el catálogo como socio, reserva un ejemplar, actualiza estadísticas, devuelve el préstamo y revisa nuevamente los contadores.
+* **Pruebas automatizadas:** Ejecuta `npm.cmd test`. Las pruebas de integración requieren `TEST_DATABASE_URL` con una base exclusiva cuyo nombre termine en `_test`.
