@@ -3,16 +3,20 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Metadatos de presentación y descripción para el navegador y los resultados de búsqueda. -->
     <meta name="description" content="Sakila, tu club de videos. Descubre películas, organiza tus alquileres y encuentra tu próxima historia favorita.">
     <meta name="theme-color" content="#101211">
     <meta name="color-scheme" content="dark">
     <title>Inicio | Sakila · Club de Videos</title>
     <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+    <!-- Estilos globales de la aplicación. -->
     <link rel="stylesheet" href="css/styles.css">
 </head>
 
   <body class="page-index">
+    <!-- Mensaje visible mientras Vue inicializa la interfaz. -->
     <p class="app-startup" id="app-loading" role="status">Cargando Sakila…</p>
+    <!-- Aviso alternativo para visitantes con JavaScript desactivado. -->
     <noscript>
       <p class="container notice">Activa JavaScript para consultar películas y gestionar tus alquileres. Sakila es una demostración sin cobros reales.</p>
     </noscript>
@@ -23,6 +27,7 @@
       data-emailjs-template-id="template_vk4sdff">
 
     </div>
+    <!-- Entrada principal de Vue y Vite. -->
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

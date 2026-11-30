@@ -52,9 +52,9 @@ Para compartir solo en una Wi-Fi privada, usa `HOST=0.0.0.0`, `APP_ORIGIN=http:/
 
 Los contratos del servidor se encuentran en [docs/api.md](docs/api.md). El cambio de clave está disponible en **Mi cuenta → Cambiar contraseña**.
 
-## Modo invitado y alquileres
+## Modo invitado, cuentas y alquileres
 
-Puedes explorar el catálogo con `npm start` sin configurar la base. En ese modo, el carrito, las reservas y los favoritos se guardan en el navegador. Para usar las cuentas y la administración, configura PostgreSQL siguiendo los pasos anteriores. Para abrir la versión estática en Live Server, ejecuta antes `npm run build` y sirve la carpeta `dist/`. Para editar los componentes con recarga rápida, usa `npm start` en una terminal y `npm run dev:vue` en otra. Abre `http://127.0.0.1:5173`.
+Sakila tiene tres formas de uso, según si necesitas probar rápido, conservar una cuenta propia o administrar el catálogo.
 
 El alquiler simulado cuesta Bs 10 por día, con plazos de 1 a 30 días. La multa simulada es de Bs 5 por día de retraso según el calendario de Bolivia. Las fichas iniciales proceden de Cinemeta. Los carteles, los tráileres y el servicio de correo requieren acceso a sus respectivos servicios.
 
@@ -68,4 +68,23 @@ Para cambiar la contraseña desde la terminal, ejecuta `npm run cuenta:clave -- 
 
 ## Demo temporal
 
-Ejecuta `npm run demo` y abre `http://127.0.0.1:8766/#/cuenta`. Elige **Probar como administrador** o **Probar como socio**. La demo utiliza PGlite en memoria, con dos cuentas y dos alquileres de ejemplo. Los cambios duran mientras ese proceso esté abierto. El modo de prueba desactiva los envíos de EmailJS. El servidor de producción usa `npm start` y `DATABASE_URL`.
+Ejecuta `npm run demo` y abre `http://127.0.0.1:8766/#/cuenta`.
+
+La demo utiliza PGlite, una base PostgreSQL compatible almacenada solamente en memoria. No modifica ni necesita tu base principal. Incluye dos cuentas preconfiguradas que comparten esta contraseña:
+
+| Cuenta | Correo | Rol |
+| --- | --- | --- |
+| Administrador demo | `admin@sakila.test` | Administrador |
+| Socio demo | `socio@sakila.test` | Socio |
+| Contraseña común | `SakilaDemo123` | 10 caracteres |
+
+En **Tu cuenta** puedes elegir **Probar como administrador** o **Probar como socio**. Los botones rellenan las credenciales y realizan el inicio de sesión. La cuenta de socio inicia con dos alquileres de ejemplo, uno de ellos ya devuelto.
+https://github.com/SantosMamani14/ClubDeVideosSakila
+Los cambios realizados en inventario, cuentas y alquileres duran únicamente mientras el proceso `npm run demo` esté abierto. Al cerrarlo con `Ctrl+C`, PGlite se elimina y la siguiente ejecución vuelve a cargar las cuentas y datos de ejemplo originales. EmailJS está desactivado en esta demo. Para conservar información real, usa `npm start` y configura `DATABASE_URL` con PostgreSQL.
+## Equipo de Desarrollo (SIS-214 - UCB)
+
+* Alejandro Uscamayta Apaza
+* Esteban Javier Santiesteban Flores
+* Joaquín Oscar Chávez Rivamontán
+* Sergio Carlos Eithan Acho Sullcata
+* Santos Luis Mamani Apaza
