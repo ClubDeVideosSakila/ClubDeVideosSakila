@@ -1,7 +1,12 @@
 <script setup>
 import { useClub } from '../composables/useClub.js';
 import CambioClave from '../components/CambioClave.vue';
+import { apiOrigin, beginAccess } from '../api/acceso-pages.js';
 const club = useClub();
+async function abrir(mode) {
+  try { await beginAccess(mode); }
+  catch { club.accountMessage = 'Habilita el almacenamiento de esta pestaña y vuelve a intentarlo.'; }
+}
 function probarCuenta(rol) {
   club.authMode = 'login';
   club.auth = { name: '', email: rol + '@sakila.test', password: 'SakilaDemo123' };
@@ -20,10 +25,17 @@ function probarCuenta(rol) {
         <a class="button button--primary" href="#/mi-club">Ir a mis alquileres →</a>
         <a v-if="club.isAdmin" class="button button--secondary" href="#/admin">Administrar el club</a>
         <div v-if="club.guestItems" class="import-panel"><h3>Trae tu selección contigo</h3><p>Puedes incorporar el carrito y los favoritos de invitado a esta cuenta. Los préstamos de demostración no se importan.</p><button type="button" @click="club.importGuest" :disabled="club.busy || club.authBusy">Incorporar mi selección</button></div>
-        <CambioClave />
+        <button v-if="apiOrigin" type="button" class="button button--secondary" @click="abrir('password')">Cambiar contraseña</button>
+        <CambioClave v-else />
         <button type="button" class="logout-button" @click="club.logout" :disabled="club.busy || club.authBusy">Cerrar sesión</button>
       </template>
       <template v-else>
+        <section v-if="apiOrigin" class="import-panel" aria-label="Acceso al club">
+          <h2>Mi cuenta</h2>
+          <button class="button button--primary" type="button" @click="abrir('login')">Iniciar sesión</button>
+          <button class="button button--secondary" type="button" @click="abrir('register')">Crear cuenta</button>
+        </section>
+        <template v-else>
         <section v-if="club.demo" class="import-panel" aria-label="Cuentas de demostración">
           <h2>Probar el club</h2>
           <p>Los datos de las cuentas de prueba se reinician al cerrar el servidor.</p>
@@ -39,7 +51,7 @@ function probarCuenta(rol) {
             <div class="form-field"><label for="socio-password">Contraseña</label><input id="socio-password" v-model="club.auth.password" type="password" :autocomplete="club.authMode === 'register' ? 'new-password' : 'current-password'" minlength="10" maxlength="128" aria-describedby="password-hint" required><small id="password-hint">Entre 10 y 128 caracteres.</small></div>
             <button class="button button--primary" type="submit">{{ club.authBusy ? 'Conectando…' : club.authMode === 'login' ? 'Entrar al club →' : 'Crear mi cuenta →' }}</button>
           </fieldset>
-        </form><p class="account-footnote">Sin cobros reales. Tu cuenta conserva tus selecciones y alquileres en el servidor del club.</p>
+        </form></template><p class="account-footnote">Sin cobros reales. Tu cuenta conserva tus selecciones y alquileres en el servidor del club.</p>
       </template>
       <p v-if="club.accountMessage" class="notice account-notice" role="status">{{ club.accountMessage }}</p>
     </div>
