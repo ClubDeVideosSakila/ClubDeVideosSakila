@@ -86,7 +86,7 @@ def pie(canvas, doc):
 def build():
     doc = BaseDocTemplate(str(ROOT / "Perfil-Sakila.pdf"), pagesize=letter,
                           title="Club de Videos Sakila — Perfil de proyecto",
-                          author=DATA["integrantes"])
+                          author=", ".join(DATA["integrantes"].splitlines()))
     frame = Frame(LEFT, BOTTOM, AREA, HEIGHT - TOP - BOTTOM,
                   leftPadding=0, bottomPadding=0, topPadding=0, rightPadding=0)
     doc.addPageTemplates(PageTemplate(id="Carta", frames=[frame], onPage=pie))
@@ -96,7 +96,7 @@ def build():
              Spacer(1, 14), Paragraph("Diseño e implementación de un videoclub web responsivo", cover_line),
              Paragraph("Perfil de proyecto de asignatura", cover_line), Spacer(1, 80)]
     for line in ["Tecnologías Web I · SIS-214", "Docente: Ing. M.Sc. Miguel Angel Pacheco Arteaga",
-                 "Integrantes: " + DATA["integrantes"], "Paralelo: " + DATA["paralelo"], "La Paz, Bolivia"]:
+                 "Integrantes", *DATA["integrantes"].splitlines(), "Paralelo: " + DATA["paralelo"], "La Paz, Bolivia"]:
         story.append(Paragraph(escape(line), cover_line))
     story.append(PageBreak())
     text = (ROOT / "perfil.md").read_text(encoding="utf-8")
