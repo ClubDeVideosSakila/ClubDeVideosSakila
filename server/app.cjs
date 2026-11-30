@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const { cambiarClave, hashPassword, verifyPassword } = require('./credenciales.cjs');
 const { createRepository, fail } = require('./repository.cjs');
 const { getCatalog, getDashboard, addMovie, updateMovie, setMovieActive } = require('./catalog.cjs');
+const pagesAccess = require('./pages.cjs');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const root = path.resolve(__dirname, '../dist');
 const types = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp' };
@@ -22,12 +23,16 @@ async function readBody(request) {
     return data;
   } catch { throw fail('JSON no válido.'); }
 }
-function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = false, demo = false, movieAPI = require('../shared/cinemeta.mjs') } = {}) {
+function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = false, demo = false, pagesUrl = '', movieAPI = require('../shared/cinemeta.mjs') } = {}) {
+  const pages = pagesAccess.createPages(pagesUrl);
+  const fromPages = req => Boolean(pages && req.headers.origin === pages.origin);
   const repo = pool ? createRepository(pool) : null;
   const attempts = new Map();
   const cookieName = demo ? 'sakila_demo_session' : 'sakila_session';
   const tokenPattern = new RegExp('(?:^|;\\s*)' + cookieName + '=([a-f0-9]{64})(?:;|$)');
-  const tokenFrom = request => tokenPattern.exec(request.headers.cookie || '')?.[1];
+  const tokenFrom = request => fromPages(request)
+    ? /^Bearer ([a-f0-9]{64})$/.exec(request.headers.authorization || '')?.[1]
+    : tokenPattern.exec(request.headers.cookie || '')?.[1];
   const cookie = token => `${cookieName}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${token ? 604800 : 0}${secure ? '; Secure' : ''}`;
   function send(res, status, data) {
     res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store' });
@@ -44,7 +49,7 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
   async function session(request) {
     const token = tokenFrom(request);
     if (!token) return null;
-    const result = await pool.query('SELECT u.id,u.nombre AS name,u.correo AS email,u.rol AS role FROM club.sesiones s JOIN club.socios u ON u.id=s.socio_id WHERE s.hash_token=$1 AND s.fecha_expiracion>now()', [digest(token)]);
+    const result = await pool.query('SELECT u.id,u.nombre AS name,u.correo AS email,u.rol AS role FROM club.sesiones s JOIN club.socios u ON u.id=s.socio_id WHERE s.hash_token=$1 AND s.reto_pages IS NULL AND s.fecha_expiracion>now()', [digest(token)]);
     const user = result.rows[0] || null;
     if (user && request.headers['x-sakila-user'] && request.headers['x-sakila-user'] !== user.id) throw fail('La cuenta cambió en otra pestaña. Recarga antes de continuar.',409);
     return user;
@@ -55,10 +60,22 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
     res.setHeader('X-Frame-Options','DENY');
     try {
       const pathname = decodeURIComponent(new URL(req.url, origin).pathname);
+      if (pages && req.method === 'GET' && ['/acceso','/acceso.js'].includes(pathname)) return pagesAccess.serveAccess(pathname,res);
       if (pathname.startsWith('/api/')) {
+        if (pages) res.setHeader('Vary','Origin');
+        if (fromPages(req)) {
+          res.setHeader('Access-Control-Allow-Origin', pages.origin);
+          if (req.method === 'OPTIONS') {
+            res.writeHead(204, { 'Access-Control-Allow-Methods':'GET, POST, OPTIONS', 'Access-Control-Allow-Headers':'Content-Type, Authorization, X-Sakila-User', 'Access-Control-Max-Age':'600' });
+            return res.end();
+          }
+          if (['/api/login','/api/register','/api/account/password','/api/pages/grant'].includes(pathname))
+            throw fail('Abre el formulario de acceso del club.',403);
+        }
+        if (pages && pathname === '/api/pages/destino' && req.method === 'GET') return send(res,200,{ url:pages.url });
         limit(req, ['/api/login','/api/register','/api/account/password'].includes(pathname));
         if (!['GET','POST'].includes(req.method)) throw fail('Método no permitido.',405);
-        if (req.method === 'POST' && req.headers.origin !== origin) throw fail('Origen de solicitud no permitido.',403);
+        if (req.method === 'POST' && req.headers.origin !== origin && !fromPages(req)) throw fail('Origen de solicitud no permitido.',403);
         if (pathname === '/api/session' && req.method === 'GET') {
           if (!pool) return send(res,200,{ user:null, configured:false });
           const user = await session(req);
@@ -102,6 +119,15 @@ function createServer({ pool = null, origin = 'http://127.0.0.1:8765', secure = 
         }
         if (req.method !== 'POST') throw fail('Recurso no encontrado.',404);
         const body = await readBody(req);
+        if (pages && pathname === '/api/pages/grant' && req.headers.origin === origin) {
+          const code = await pagesAccess.grant(pool,tokenFrom(req),body.challenge);
+          res.setHeader('Set-Cookie',cookie(''));
+          return send(res,200,{ code });
+        }
+        if (pathname === '/api/pages/exchange' && fromPages(req)) {
+          const token = await pagesAccess.exchange(pool,body.code,body.verifier);
+          return send(res,200,{ token });
+        }
         if (['/api/register','/api/login'].includes(pathname)) {
           const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
           const password = body.password;
