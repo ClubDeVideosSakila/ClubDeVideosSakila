@@ -118,3 +118,10 @@ La demo utiliza PGlite, una base PostgreSQL compatible almacenada solamente en m
 En **Tu cuenta** puedes elegir **Probar como administrador** o **Probar como socio**. Los botones rellenan las credenciales y realizan el inicio de sesión. La cuenta de socio inicia con dos alquileres de ejemplo, uno de ellos ya devuelto.
 
 Los cambios realizados en inventario, cuentas y alquileres duran únicamente mientras el proceso `npm run demo` esté abierto. Al cerrarlo con `Ctrl+C`, PGlite se elimina y la siguiente ejecución vuelve a cargar las cuentas y datos de ejemplo originales. EmailJS está desactivado en esta demo. Para conservar información real, usa `npm start` y configura `DATABASE_URL` con PostgreSQL.
+## Equipo de Desarrollo (SIS-214 - UCB)
+
+* Alejandro Uscamayta Apaza
+* Esteban Javier Santiesteban Flores
+* Joaquín Oscar Chávez Rivamontán
+* Sergio Carlos Eithan Acho Sullcata
+* Santos Luis Mamani Apaza
