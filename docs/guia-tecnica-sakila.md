@@ -137,3 +137,25 @@ En `vue/src/components/FormularioPelicula.vue`:
 | `api/` y `stores/` | `api/club.js` envía peticiones `fetch`, `api/peliculas.ts` consulta fichas por ID y `stores/invitado.mjs` guarda el estado de invitado. |
 
 > **Seguridad:** Ocultar menús en la vista es solo control visual; el servidor vuelve a comprobar el rol al recibir cada operación administrativa.
+
+
+
+---
+
+## 5. Frameworks y bibliotecas
+
+`package.json` enumera dependencias y tareas, mientras que `package-lock.json` fija las versiones exactas que instala `npm ci`.
+
+| Tecnología | Uso concreto en el proyecto |
+| :--- | :--- |
+| **Vue 3** | Framework de interfaz reactiva para tarjetas, formularios y contadores. |
+| **Vite y `@vitejs/plugin-vue`** | Compilación y procesamiento de archivos `.vue`, TypeScript y CSS (`vite.config.mjs`). |
+| **Node.js y npm** | Ejecución del servidor con `node:http` y gestión de scripts (`start`, `build`, `test`). |
+| **PostgreSQL y `pg`** | Base de datos relacional y driver de conexiones, consultas y transacciones desde Node.js. |
+| **`@electric-sql/pglite`** | Base temporal en memoria para `npm.cmd run demo` en el puerto `8766` (reinicia datos al cerrar). |
+| **Cinemeta e IMDb** | API externa consultada por ID de IMDb (ej. `tt0107290`) y adaptada en `shared/cinemeta.mjs`. |
+| **EmailJS y jsPDF** | Cargados vía `<script>` en `vue/index.html` para envío de comprobantes por correo (desactivado en demo) y descarga PDF (`vue/src/comprobantes.js`). |
+| **`node:test` y `jsdom`** | Ejecutor de pruebas nativo de Node y DOM simulado para montar y probar vistas Vue. |
+
+
+
