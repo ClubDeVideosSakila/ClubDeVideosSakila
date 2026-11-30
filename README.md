@@ -6,6 +6,10 @@ Aplicación de alquiler de películas con componentes Vue de un solo archivo (.v
 
 La versión distribuida publica Vue en GitHub Pages, la API en Render y PostgreSQL en Supabase. Sigue [la guía de configuración y migración](docs/publicacion.md) y el [contrato de acceso](docs/contrato-pages.md).
 
+## Entrega de Tecnologías Web I
+
+Consulta el [perfil académico en PDF](docs/perfil/Perfil-Sakila.pdf), los [tres diagramas C4](docs/c4/README.md), el [prototipo para Figma](docs/figma/README.md) y los [resultados y pruebas de calidad](docs/sqa/README.md). Registra los enlaces públicos verificados de Pages y Figma en esta sección y en [los datos del perfil](docs/perfil/datos.json).
+
 ## Iniciar en Windows
 
 Necesitas PostgreSQL, npm y Node.js 22.22.2+, 24.15.0+ o 26+. Ejecuta los comandos en la carpeta que contiene `package.json`.

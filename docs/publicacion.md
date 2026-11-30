@@ -2,9 +2,26 @@
 
 ## 1. Crear la base en Supabase
 
-Crea un proyecto, elige región y guarda su contraseña en un gestor. En **Connect → Session pooler** copia la URI para PostgreSQL (puerto 5432, compatible con IPv4). Sustituye la contraseña por su valor codificado para URL. Habilita SSL y utiliza la configuración TLS indicada por Supabase. La cadena de conexión va exclusivamente en el servidor. El navegador utiliza la API de Sakila. El esquema privado club queda fuera de los esquemas expuestos por la Data API.
+Crea un proyecto, elige región y guarda su contraseña en un gestor. En **Connect → Session pooler** copia la URI para PostgreSQL (puerto 5432, compatible con IPv4). Sustituye la contraseña por su valor codificado para URL. En las opciones de conexión de Supabase consulta el certificado de tu proyecto. Para el pooler usa TLS con verificación del servidor (por ejemplo, añade ?sslmode=verify-full a una URI sin parámetros, o &sslmode=verify-full si ya tiene otros). Cuando el cliente necesite una CA adicional, instala el certificado que indique el panel. En Node puedes indicar su ruta con NODE_EXTRA_CA_CERTS antes de ejecutar el proceso. La cadena de conexión va exclusivamente en el servidor. El navegador utiliza la API de Sakila. El esquema privado club queda fuera de los esquemas expuestos por la Data API.
 
 **Si quieres conservar tus cuentas y películas**: en pgAdmin realiza un Backup de la base local en formato Custom seleccionando únicamente el esquema club, excluye datos de club.sesiones y restaura en la base nueva por el pooler con no-owner y no-privileges. Revisa en el destino el recuento de socios y películas. A continuación aplica db:init. El administrador conserva su contraseña. Evita restaurar sobre una base que ya tenga actividad.
+
+Para hacer la transferencia con las herramientas de PostgreSQL, usa los valores de tu sección Connect. Este ejemplo supone PostgreSQL local en el puerto 5432 y una base de destino nueva. Pausa los cambios durante la copia, cierra la aplicación local y guarda el respaldo fuera del repositorio. Los comandos piden las contraseñas de origen y destino por separado. Si los ejecutables no están en el PATH, añade temporalmente la carpeta bin de tu instalación de PostgreSQL al PATH de PowerShell.
+
+```powershell
+$respaldoClub = Join-Path $env:TEMP ("sakila-club-" + (Get-Date -Format yyyyMMdd-HHmmss) + ".backup")
+pg_dump -W -h localhost -p 5432 -U postgres -d sakila_club -Fc -n club --exclude-table-data=club.sesiones --exclude-table-data=club.sessions -f "$respaldoClub"
+if ($LASTEXITCODE -ne 0) { throw 'No se completó el respaldo.' }
+$hostPool = Read-Host 'Host del Session pooler que muestra Supabase'
+$usuarioPool = Read-Host 'Usuario del Session pooler, normalmente postgres.REFERENCIA'
+$env:PGSSLMODE = 'verify-full'
+try {
+  pg_restore -W -h $hostPool -p 5432 -U $usuarioPool -d postgres --no-owner --no-privileges --single-transaction --exit-on-error "$respaldoClub"
+  if ($LASTEXITCODE -ne 0) { throw 'No se completó la restauración. Revisa el mensaje de PostgreSQL.' }
+} finally { Remove-Item Env:PGSSLMODE }
+```
+
+Para pg_restore, si se requiere el certificado de la autoridad, usa PGSSLROOTCERT con la ruta de la CA de Supabase o el almacén que admita tu versión de libpq. En pgAdmin o el SQL Editor contrasta los recuentos en club.socios, club.peliculas y club.alquileres entre el origen y el destino. Conserva el respaldo en privado.
 
 **Si partes de cero**: usa la misma inicialización y luego crea el administrador. En PowerShell, en la carpeta con package.json, ejecuta npm.cmd ci. Para evitar escribir la URI en el historial usa las líneas siguientes. La URI estará en la memoria de esa consola hasta el bloque finally.
 
@@ -14,13 +31,18 @@ $env:DATABASE_URL = ([pscredential]::new('sakila', $secretoSakila)).GetNetworkCr
 try {
   npm.cmd run db:init
   if ($LASTEXITCODE -ne 0) { throw 'Falló la inicialización. Revisa la conexión.' }
-  # Solo para una base nueva: sustituye el correo por el del administrador.
-  # npm.cmd run admin:crear -- tu-correo@ejemplo.com
+  $correoAdmin = Read-Host 'Base nueva: escribe el correo para crear el administrador. Si ya existe, pulsa Enter'
+  if ($correoAdmin) {
+    npm.cmd run admin:crear -- $correoAdmin
+    if ($LASTEXITCODE -ne 0) { throw 'Revisa el alta del administrador.' }
+  }
 } finally {
   Remove-Item Env:DATABASE_URL
   Remove-Variable secretoSakila
 }
 ```
+
+Si creaste un administrador, guarda la contraseña aleatoria que imprimió la terminal. Al entrar por Pages podrás cambiarla en Cuenta. El registro público siempre crea un socio.
 
 No publiques un respaldo con datos personales. La carpeta json/ contiene el catálogo semilla. Los cambios de usuarios y películas en producción se guardan en Supabase.
 
