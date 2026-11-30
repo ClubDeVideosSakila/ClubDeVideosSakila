@@ -127,7 +127,7 @@ input:disabled, select:disabled { opacity: 1; color: var(--color-subtle); }
 .pagination p { font-size: 0.8rem; }
 .reservation-confirmation { padding: 2rem; border: 1px solid var(--color-primary); border-radius: var(--radius-md); }
 .reservation-confirmation p { margin-block: 1rem; }
-.app-startup { max-width: 40rem; margin: 4rem auto; padding: 1.5rem; text-align: center; }
+.app-startup { position: fixed; inset: 1rem 0 auto; z-index: 2; margin: 0; text-align: center; }
 .app-message { position: fixed; z-index: 40; inset-inline: 0; bottom: 1rem; width: min(42rem, calc(100% - 2rem)); padding: 1rem 1.25rem; border: 1px solid var(--color-primary); border-radius: var(--radius-md); background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-card); }
 .app-message button { min-height: 32px; padding: 0.25rem 0.65rem; margin-left: 0.75rem; }
 .storage-notice { margin-top: 1rem; }

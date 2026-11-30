@@ -62,7 +62,8 @@ async function start() {
     }
   } catch (error) { await engine.close(); throw error; }
 }
-start().catch(error => {
+module.exports = { createPool };
+if (require.main === module) start().catch(error => {
   console.error(error.code === 'EADDRINUSE' ? 'Ese puerto ya está ocupado. Si la demo está abierta, entra en ' + origin + '/#/cuenta' : error.message);
   process.exitCode = 1;
 });

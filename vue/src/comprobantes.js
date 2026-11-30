@@ -1,12 +1,6 @@
 import * as D from '../../shared/domain.mjs';
 
-function createPDF(rentals) {
-  const JsPDF = window.jspdf?.jsPDF;
-
-  if (!JsPDF) {
-    throw new Error("No se pudo cargar jsPDF.");
-  }
-
+function createPDF(rentals, JsPDF) {
   if (!D || !Array.isArray(rentals) || rentals.length === 0) {
     throw new Error("No hay datos de alquiler para crear el comprobante.");
   }
@@ -125,8 +119,9 @@ function safeName(value) {
     .slice(0, 60) || "reserva";
 }
 
-export function download(rentals) {
-    const pdf = createPDF(rentals);
+export async function download(rentals) {
+    const { jsPDF } = await import('jspdf');
+    const pdf = createPDF(rentals, jsPDF);
 
     const reference = rentals.length === 1
       ? rentals[0].id

@@ -25,6 +25,8 @@
     "vite": "7.3.8"
   },
   "dependencies": {
+    "@emailjs/browser": "5.0.3",
+    "jspdf": "4.2.1",
     "pg": "^8.23.1",
     "vue": "3.5.46"
   }

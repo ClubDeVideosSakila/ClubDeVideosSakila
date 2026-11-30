@@ -52,7 +52,7 @@ Los contratos del servidor se encuentran en [docs/api.md](docs/api.md). El cambi
 
 Puedes explorar el catálogo con `npm start` sin configurar la base. En ese modo, el carrito, las reservas y los favoritos se guardan en el navegador. Para usar las cuentas y la administración, configura PostgreSQL siguiendo los pasos anteriores. Para abrir la versión estática en Live Server, ejecuta antes `npm run build` y sirve la carpeta `dist/`. Para editar los componentes con recarga rápida, usa `npm start` en una terminal y `npm run dev:vue` en otra. Abre `http://127.0.0.1:5173`.
 
-El alquiler simulado cuesta Bs 10 por día, con plazos de 1 a 30 días. La multa simulada es de Bs 5 por día de retraso según el calendario de Bolivia. Las fichas iniciales proceden de Cinemeta. Los carteles, los tráileres, la biblioteca de comprobantes PDF y el servicio de correo requieren acceso a sus respectivos servicios.
+El alquiler simulado cuesta Bs 10 por día, con plazos de 1 a 30 días. La multa simulada es de Bs 5 por día de retraso según el calendario de Bolivia. Las fichas iniciales proceden de Cinemeta. Los carteles, los tráileres y el servicio de correo requieren acceso a sus respectivos servicios.
 
 ## Verificación
 
