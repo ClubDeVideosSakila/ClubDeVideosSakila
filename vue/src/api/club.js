@@ -1,5 +1,6 @@
 import { apiOrigin, sessionToken, clearSession } from './acceso-pages.js';
 
+// Centraliza las peticiones REST: credenciales, timeout y errores HTTP con su estado.
 async function request(path, data, userId) {
   const token = sessionToken();
   const response = await fetch(apiOrigin + '/api/' + path, {
@@ -17,6 +18,7 @@ async function request(path, data, userId) {
   if (path === 'logout' || (path === 'session' && !result.user && token === sessionToken())) clearSession();
   return result;
 }
+// Mantiene el estado de la cuenta y serializa sus acciones para evitar peticiones simultáneas.
 function createStore(initial, userId) {
   let state = initial;
   let warning = '';
@@ -47,6 +49,7 @@ function createStore(initial, userId) {
     toggleFavorite: movie => action('toggleFavorite', { id: movie.id }),
     checkout: () => action('checkout'),
     returnRental: id => action('returnRental', { id }),
+    // Vuelve a pedir al servidor el estado más reciente y comunica fallos a los suscriptores.
     refreshFromStorage() {
       const job = queue.then(async () => {
         try { emit((await request('state', undefined, userId)).state); }

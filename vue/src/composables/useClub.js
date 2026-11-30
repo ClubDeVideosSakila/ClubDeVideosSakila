@@ -9,6 +9,7 @@ import { readRoute, titles } from '../router/index.ts'
 export const clubKey = Symbol('club')
 export const useClub = () => inject(clubKey)
 
+// Construye el estado y las acciones compartidas por las vistas de la aplicación.
 export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
   const startup = document.getElementById('app-loading')
   const emptyMovieForm = () => ({ id: '', title: '', copies: 5, year: '', genre: '', overview: '', poster: '' });
@@ -27,12 +28,14 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
 
   let storage;
 
+  // Si el navegador bloquea localStorage, el almacén invitado puede operar solo en memoria.
   try {
     storage = window.localStorage;
   } catch {
     storage = null;
   }
 
+  // Invitados usan almacenamiento local; las cuentas conectadas cambian al almacén remoto.
   const localStore = guestStore.createStore(storage);
   let store = localStore;
   let unsubscribe;
@@ -42,6 +45,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
   let visibilityListener;
   let routeListener;
 
+  // Estado reactivo compartido: sesión, pantalla actual, catálogo y datos de la interfaz.
   const club = reactive({
     page,
     user: null,
@@ -94,6 +98,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
     pendingRemoval: null
   });
 
+  // Valores derivados que Vue recalcula cuando cambia el estado reactivo.
   Object.assign(club, {
     featuredMovies: computed(() => { return club.movies.slice(0, 6); }),
     recommendations: computed(() => {
@@ -108,6 +113,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
       return [...new Set(club.movies.flatMap(movie => movie.genres))]
         .sort((a, b) => a.localeCompare(b, "es"));
     }),
+    // Combina búsqueda, género y clasificación; luego ordena el resultado del catálogo.
     filteredMovies: computed(() => {
       const search = normalize(club.filters.search);
 
@@ -218,6 +224,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
   });
 
   Object.assign(club, {
+    // Cambia la fuente de persistencia y sincroniza el estado activo con sus suscriptores.
     switchStore(next) {
       unsubscribe?.();
       store = next;
@@ -227,6 +234,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
       unsubscribe = store.subscribe(state => club.acceptState(state));
     },
 
+    // Recupera la sesión del servidor y selecciona el almacén de invitado o el de la cuenta.
     async restoreSession() {
       if (!remote) { club.sessionLoading = false; return; }
       try {
@@ -252,6 +260,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
       finally { club.sessionLoading = false; }
     },
 
+    // Inicia sesión o registra una cuenta y conecta su estado persistido en el servidor.
     async authenticate() {
       if (club.authBusy || club.busy || !club.accountReady) return;
       club.authBusy = true;
@@ -267,6 +276,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
       finally { club.authBusy = false; }
     },
 
+    // Cierra la sesión en la interfaz y vuelve a los datos locales de invitado.
     endSession() {
       club.user = null;
       club.dashboard = null;
@@ -396,6 +406,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
       });
     },
 
+    // Interpreta el hash de la URL, aplica permisos y carga los datos de la vista elegida.
     syncRoute(initialLoad = false) {
       const route = readRoute();
       if (route.page === 'admin' && !club.sessionLoading && !club.isAdmin) {
@@ -760,6 +771,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
       });
     },
 
+    // Carga catálogo o ficha desde el backend o Cinemeta; descarta respuestas obsoletas.
     async loadMovies(force = true) {
       const version = ++requestVersion;
 
@@ -814,6 +826,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
   watch(() => club.filters, () => { club.pageNumber = 1; }, { deep: true });
   watch(() => club.totalPages, pages => { club.pageNumber = Math.min(club.pageNumber, pages); });
 
+  // Sincroniza rutas, sesión y almacenamiento al montar; registra listeners y los limpia al salir.
   onMounted(() => {
     unsubscribe = store.subscribe(next => club.acceptState(next));
 
