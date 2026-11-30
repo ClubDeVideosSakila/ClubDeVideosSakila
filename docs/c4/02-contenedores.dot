@@ -1,0 +1,19 @@
+digraph sakila {
+  graph [rankdir=TB, bgcolor="white", nodesep=0.28, ranksep=0.45, pad=0.2, margin=0, fontname="Arial"];
+  node [shape=box, style="rounded,filled", margin="0.12,0.09", color="#647381", fontname="Arial", fontsize=11];
+  edge [fontname="Arial", fontsize=9, color="#526572", fontcolor="#293c45", arrowsize=0.65];
+  actor [label="Visitante, socio o administrador\nUsa un navegador", fillcolor="#f2eadc", fontcolor="#172933"];
+  pages [label="GitHub Pages\nServidor web estático · dist/", fillcolor="#d7ecea", fontcolor="#172933"];
+  spa [label="Aplicación en el navegador\nVue 3 · HTML · CSS · JavaScript", fillcolor="#d7ecea", fontcolor="#172933"];
+  api [label="API y formulario de acceso\nNode.js · Render · HTTPS", fillcolor="#284d5d", fontcolor="white"];
+  db [label="Base PostgreSQL\nSupabase · esquema club", fillcolor="#e3dfef", fontcolor="#172933"];
+  cin [label="Cinemeta\nMetadatos de películas", fillcolor="#e1e5e8", fontcolor="#172933"];
+  mail [label="EmailJS y medios\nCorreo, carteles y tráileres", fillcolor="#e1e5e8", fontcolor="#172933"];
+  subgraph cluster_sakila {label="Club de Videos Sakila"; style="rounded,dashed"; color="#6f8b90"; pages; spa; api; db; }
+  actor -> spa [label="interactúa"];
+  pages -> spa [label="entrega HTML, JS y CSS"];
+  spa -> api [label="JSON / HTTPS y acceso"];
+  api -> db [label="SQL por TLS"];
+  api -> cin [label="consulta por IMDb"];
+  spa -> mail [label="solicita servicios HTTPS"];
+}

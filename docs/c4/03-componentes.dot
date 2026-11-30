@@ -1,0 +1,23 @@
+digraph sakila {
+  graph [rankdir=TB, bgcolor="white", nodesep=0.28, ranksep=0.45, pad=0.2, margin=0, fontname="Arial"];
+  node [shape=box, style="rounded,filled", margin="0.12,0.09", color="#647381", fontname="Arial", fontsize=11];
+  edge [fontname="Arial", fontsize=9, color="#526572", fontcolor="#293c45", arrowsize=0.65];
+  ui [label="App.vue y vistas\nCuenta, catálogo, ficha, carrito y otras", fillcolor="#d7ecea", fontcolor="#172933"];
+  router [label="router/index.ts\nInterpreta las rutas con #", fillcolor="#d7ecea", fontcolor="#172933"];
+  parts [label="components/\nCabecera, tarjeta y formularios", fillcolor="#d7ecea", fontcolor="#172933"];
+  club [label="useClub.js\nEstado reactivo y acciones", fillcolor="#d7ecea", fontcolor="#172933"];
+  remote [label="api/club.js y peliculas.ts\nPeticiones y datos de la cuenta", fillcolor="#d7ecea", fontcolor="#172933"];
+  auth [label="api/acceso-pages.js\nRetorno de acceso y sesión de pestaña", fillcolor="#d7ecea", fontcolor="#172933"];
+  guest [label="stores/invitado.mjs\nEstado local del invitado", fillcolor="#d7ecea", fontcolor="#172933"];
+  api [label="API Sakila\nNode.js en Render", fillcolor="#284d5d", fontcolor="white"];
+  subgraph cluster_sakila {label="SPA Sakila · navegador"; style="rounded,dashed"; color="#6f8b90"; ui; router; parts; club; remote; auth; guest; }
+  router -> ui [label="selecciona la vista"];
+  ui -> parts [label="compone la pantalla"];
+  parts -> club [label="dispara acciones"];
+  ui -> club [label="consulta estado"];
+  club -> remote [label="opera con la API"];
+  club -> guest [label="opera como invitado"];
+  remote -> auth [label="obtiene el token"];
+  remote -> api [label="envía JSON por HTTPS"];
+  auth -> api [label="canjea código + verificador"];
+}
