@@ -1,0 +1,42 @@
+name: Publicar Sakila en Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VITE_API_ORIGIN: ${{ vars.VITE_API_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: actions/configure-pages@v5
+      - name: Comprobar la dirección HTTPS de la API
+        run: node -e "const x = new URL(process.env.VITE_API_ORIGIN); if (x.protocol !== 'https:' || x.origin !== process.env.VITE_API_ORIGIN) throw Error('Define VITE_API_ORIGIN sin ruta ni barra final')"
+      - run: npm ci --include=dev
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    steps:
+      - id: publicar
+        uses: actions/deploy-pages@v4

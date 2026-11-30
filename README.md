@@ -2,6 +2,10 @@
 
 Aplicación de alquiler de películas con componentes Vue de un solo archivo (.vue), Vite, Node.js y PostgreSQL. Los socios pueden buscar películas, guardar favoritos, reservar ejemplares, devolverlos y consultar su historial. El administrador también puede agregar títulos, retirarlos, restaurarlos y ver las estadísticas globales del club.
 
+## Publicación desde redes distintas
+
+La versión distribuida publica Vue en GitHub Pages, la API en Render y PostgreSQL en Supabase. Sigue [la guía de configuración y migración](docs/publicacion.md) y el [contrato de acceso](docs/contrato-pages.md).
+
 ## Iniciar en Windows
 
 Necesitas PostgreSQL, npm y Node.js 22.22.2+, 24.15.0+ o 26+. Ejecuta los comandos en la carpeta que contiene `package.json`.
