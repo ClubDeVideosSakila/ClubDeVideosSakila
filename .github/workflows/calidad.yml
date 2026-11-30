@@ -1,0 +1,81 @@
+name: Verificar la entrega publicada
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: sakila_test
+          POSTGRES_PASSWORD: prueba_temporal
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:prueba_temporal@localhost:5432/sakila_test
+      SITIO_SAKILA: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      ORIGEN_API: ${{ vars.VITE_API_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: npm ci --include=dev
+      - run: npm test
+      - name: Comprobar conexión y descargar HTML publicado
+        run: |
+          mkdir -p evidencias
+          curl --fail --retry 3 "$ORIGEN_API/api/session" | jq -e '.configured == true and .demo == false'
+          curl --fail -L "$SITIO_SAKILA" -o evidencias/pages.html
+          curl --fail -L "$ORIGEN_API/acceso" -o evidencias/acceso.html
+      - name: Instalar herramientas de auditoría
+        run: npm install --prefix "$RUNNER_TEMP/sqa" --ignore-scripts --no-audit vnu-jar@26.11.28 lighthouse@13.6.0
+      - name: Validar HTML y CSS
+        run: java -jar "$RUNNER_TEMP/sqa/node_modules/vnu-jar/build/dist/vnu.jar" --also-check-css --format json evidencias/pages.html evidencias/acceso.html vue/css/*.css 2>evidencias/nu.json
+      - name: Medir portada y catálogo en Pages
+        if: ${{ !cancelled() }}
+        run: |
+          for ruta in inicio catalogo; do
+            node "$RUNNER_TEMP/sqa/node_modules/lighthouse/cli/index.js" "${SITIO_SAKILA}#/$ruta" --only-categories=performance,accessibility,best-practices --chrome-flags="--headless --no-sandbox" --output=json --output-path="evidencias/$ruta.json"
+          done
+          node scripts/evaluar-lighthouse.cjs evidencias/inicio.json evidencias/catalogo.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: auditoria-sakila
+          path: evidencias/
+
+  navegadores:
+    name: Vistas públicas en ${{ matrix.browser }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: Chrome, os: ubuntu-latest }
+          - { browser: Firefox, os: ubuntu-latest }
+          - { browser: Edge, os: windows-latest }
+          - { browser: Safari, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "selenium>=4.28,<5"
+      - if: matrix.browser == 'Safari'
+        run: sudo safaridriver --enable
+      - name: Verificar portada, catálogo y ayuda a tres anchos
+        run: python scripts/comprobar-vistas.py "${{ matrix.browser }}" "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" evidencias-vistas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vistas-${{ matrix.browser }}
+          path: evidencias-vistas/

@@ -1,0 +1,51 @@
+{
+  "entorno": "Local. Dos orígenes separados. Datos de prueba.",
+  "node_postgresql": {
+    "total": 48,
+    "correctas": 48,
+    "fallidas": 0,
+    "omitidas": 0
+  },
+  "navegadores": {
+    "Chrome": {
+      "version": "158.0.8127.37",
+      "anchos_px": [
+        360,
+        768,
+        1280
+      ],
+      "comprobaciones": 36,
+      "desbordamientos": 0
+    },
+    "Edge": {
+      "version": "158.0.4370.45",
+      "anchos_px": [
+        360,
+        768,
+        1280
+      ],
+      "comprobaciones": 27,
+      "desbordamientos": 0
+    }
+  },
+  "lighthouse_portada_movil": {
+    "version": "13.6.0",
+    "puntuaciones": {
+      "performance": 91,
+      "accessibility": 100,
+      "best-practices": 100
+    }
+  },
+  "validacion_nu": {
+    "version": "26.11.28",
+    "mensajes": [],
+    "entrada": "HTML compilado de Pages, HTML del acceso y las ocho hojas vue/css/*.css"
+  },
+  "pendientes": [
+    "Sitio público",
+    "Prueba en dos redes físicas",
+    "Firefox y Safari",
+    "Correo real de EmailJS",
+    "Revisión con usuarios y tecnología de asistencia"
+  ]
+}
