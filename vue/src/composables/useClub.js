@@ -255,7 +255,7 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
         if (!result.configured) club.accountMessage = 'Las cuentas estarán disponibles cuando conectes PostgreSQL. Puedes usar el modo invitado.';
       } catch (error) {
         if (error.status === 404) club.remoteCatalog = false;
-        club.accountMessage = 'No se pudo conectar con el servidor de cuentas. Inicia el proyecto con npm start y revisa la conexión a PostgreSQL.';
+        club.accountMessage = 'No se pudo conectar con el servidor de cuentas. Espera un momento y recarga la página.';
       }
       finally { club.sessionLoading = false; }
     },
@@ -659,9 +659,9 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
       });
     },
 
-    downloadReceipt(rentals) {
+    async downloadReceipt(rentals) {
       try {
-        receipt.download(rentals);
+        await receipt.download(rentals);
         club.notice = "El comprobante PDF se descargó correctamente.";
 
       } catch (error) {
@@ -696,7 +696,6 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
       const templateId = config.emailjsTemplateId || "";
 
       if (
-        !window.emailjs ||
         !publicKey ||
         !serviceId ||
         !templateId ||
@@ -716,7 +715,8 @@ export function createClub({ api: API = cinemeta, remote = remoteStore } = {}) {
           `${rental.movie.title} - ${rental.days} días - ${D.formatMoney(rental.totalCents)}`
         ).join("\n");
 
-        await window.emailjs.send(
+        const { send } = await import("@emailjs/browser");
+        await send(
           serviceId,
           templateId,
           {

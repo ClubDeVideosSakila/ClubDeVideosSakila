@@ -1,9 +1,12 @@
+import { apiOrigin, sessionToken, clearSession } from './acceso-pages.js';
+
 // Centraliza las peticiones REST: credenciales, timeout y errores HTTP con su estado.
 async function request(path, data, userId) {
-  const response = await fetch('/api/' + path, {
+  const token = sessionToken();
+  const response = await fetch(apiOrigin + '/api/' + path, {
     method: data === undefined ? 'GET' : 'POST',
-    credentials: 'same-origin',
-    headers: { ...(data === undefined ? {} : { 'Content-Type': 'application/json' }), ...(userId ? { 'X-Sakila-User': userId } : {}) },
+    credentials: apiOrigin ? 'omit' : 'same-origin',
+    headers: { ...(token ? { Authorization:'Bearer ' + token } : {}), ...(data === undefined ? {} : { 'Content-Type': 'application/json' }), ...(userId ? { 'X-Sakila-User': userId } : {}) },
     body: data === undefined ? undefined : JSON.stringify(data),
     signal: AbortSignal.timeout(20000)
   });
@@ -12,6 +15,7 @@ async function request(path, data, userId) {
     throw Object.assign(new Error(body.error || 'No se pudo conectar con el club.'), { status: response.status });
   }
   const result = await response.json();
+  if (path === 'logout' || (path === 'session' && !result.user && token === sessionToken())) clearSession();
   return result;
 }
 // Mantiene el estado de la cuenta y serializa sus acciones para evitar peticiones simultáneas.

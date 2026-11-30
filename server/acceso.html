@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acceso al club · Sakila</title>
+<style>
+*{box-sizing:border-box}body{color:#f5f1e8;background:#101211;font:1rem/1.5 system-ui;margin:0}
+main{max-width:32rem;margin:6vh auto;padding:1.6rem}h1{font:2.4rem Georgia,serif}
+label{display:block;margin:.9rem 0}input,button{width:100%;padding:.8rem;font:inherit;border-radius:.4rem}
+input{background:#181b19;color:#fff;border:1px solid #959d92}button{margin:.8rem 0;background:#d8ad68;color:#191a15;border:0;font-weight:700}
+a{color:#efc889}:focus-visible{outline:3px solid #efc889;outline-offset:3px}[hidden]{display:none!important}
+</style></head><body><main><p>Sakila · Club de Videos</p><h1 id="titulo">Acceso al club</h1>
+<form id="formulario" hidden>
+<label id="nombre-label" hidden>Tu nombre<input id="nombre" autocomplete="name" minlength="2" maxlength="80"></label>
+<label>Correo electrónico<input id="correo" type="email" autocomplete="email" maxlength="254" required></label>
+<label>Contraseña<input id="clave" type="password" autocomplete="current-password" minlength="10" maxlength="128" required></label>
+<label id="nueva-label" hidden>Nueva contraseña<input id="nueva" type="password" minlength="10" maxlength="128" autocomplete="new-password"></label>
+<label id="repite-label" hidden>Repite la nueva contraseña<input id="repite" type="password" autocomplete="new-password"></label>
+<button id="enviar">Continuar</button></form><p id="aviso" role="status"></p><a id="volver" hidden>Volver al club</a></main>
+<script src="/acceso.js" defer></script></body></html>

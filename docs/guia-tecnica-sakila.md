@@ -2,6 +2,8 @@
 
 Esta guía explica cómo iniciar el videoclub desde una computadora con dos sesiones o compartirlo en red Wi-Fi, y detalla qué ocurre en el código desde que se pulsa un botón hasta que el cambio se guarda en PostgreSQL.
 
+Para el acceso desde redes diferentes, sigue la [publicación de Vue en Pages con la API en Render y PostgreSQL en Supabase](publicacion.md). El [contrato de acceso](contrato-pages.md) explica cómo el formulario alojado en la API devuelve la sesión a la pestaña de Pages.
+
 ## Contenido
 
 1. [Iniciar en tu computadora](#1-iniciar-en-tu-computadora)
@@ -30,14 +32,14 @@ npm.cmd ci
 ```powershell
 $env:HOST = '127.0.0.1'
 $env:PORT = '8765'
-$env:APP_ORIGIN = '[http://127.0.0.1:8765](http://127.0.0.1:8765)'
+$env:APP_ORIGIN = 'http://127.0.0.1:8765'
 $env:COOKIE_SECURE = 'false'
 npm.cmd start
 ```
 
 ### Abrir dos sesiones para la presentación
 
-* **Administrador:** Abre `http://127.0.0.1:8765/#/cuenta` en una ventana normal, inicia sesión con `adminprueba@ucb.edu.bo` y en **Mi cuenta** pulsa **Administrar el club**.
+* **Administrador:** Abre `http://127.0.0.1:8765/#/cuenta` en una ventana normal, inicia sesión con el correo y la contraseña del administrador que creaste y en **Mi cuenta** pulsa **Administrar el club**.
 * **Socio:** En Chrome o Edge abre una ventana privada (`Ctrl + Mayús + N`), entra a `http://127.0.0.1:8765/#/cuenta` e inicia sesión con un socio o pulsa **Crear cuenta**.
 
 Con PostgreSQL activo en la PC se pueden mostrar cuentas, inventario, alquileres y estadísticas sin internet. Las consultas nuevas a Cinemeta y recursos externos (carteles o tráileres) sí dependen de la conexión.
@@ -154,7 +156,7 @@ En `vue/src/components/FormularioPelicula.vue`:
 | **PostgreSQL y `pg`** | Base de datos relacional y driver de conexiones, consultas y transacciones desde Node.js. |
 | **`@electric-sql/pglite`** | Base temporal en memoria para `npm.cmd run demo` en el puerto `8766` (reinicia datos al cerrar). |
 | **Cinemeta e IMDb** | API externa consultada por ID de IMDb (ej. `tt0107290`) y adaptada en `shared/cinemeta.mjs`. |
-| **EmailJS y jsPDF** | Cargados vía `<script>` en `vue/index.html` para envío de comprobantes por correo (desactivado en demo) y descarga PDF (`vue/src/comprobantes.js`). |
+| **EmailJS y jsPDF** | Vite incluye ambas dependencias de npm. `vue/src/comprobantes.js` las carga al descargar un PDF o enviar un correo. El correo está desactivado en la demo. |
 | **`node:test` y `jsdom`** | Ejecutor de pruebas nativo de Node y DOM simulado para montar y probar vistas Vue. |
 
 

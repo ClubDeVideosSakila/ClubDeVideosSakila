@@ -11,14 +11,7 @@
     <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
     <!-- Estilos globales de la aplicación. -->
     <link rel="stylesheet" href="css/styles.css">
-
-    <!-- Librerías externas para generar comprobantes PDF y gestionar correos. -->
-    <script src="https://unpkg.com/jspdf@4.2.1/dist/jspdf.umd.min.js" async></script>
-    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@5/dist/email.min.js" async></script>
-
-
-
-  </head>
+</head>
 
   <body class="page-index">
     <!-- Mensaje visible mientras Vue inicializa la interfaz. -->
@@ -29,7 +22,7 @@
     </noscript>
 
     <!-- Punto de montaje de Vue; los datos de EmailJS se leen desde este elemento. -->
-    <div id="app" v-cloak
+    <div id="app"
       data-emailjs-public-key="jj7j_KI0rrQ1EpFzk"
       data-emailjs-service-id="service_6vgf648"
       data-emailjs-template-id="template_vk4sdff">

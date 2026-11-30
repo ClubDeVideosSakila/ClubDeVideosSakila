@@ -65,6 +65,6 @@
   .club-status { font-size: .65rem; align-items: start; }
   .hero-facts { gap: 1rem; }
 }
-@media (max-width:420px) { .spotlight-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.1rem; } .club-status { flex-wrap:wrap; gap:.35rem; } }
+@media (max-width:420px) { .spotlight-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.1rem; } .club-status { min-height: 3.8rem; flex-wrap:wrap; gap:.35rem; } }
 
 

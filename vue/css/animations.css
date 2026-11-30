@@ -17,7 +17,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
 
-  .hero__content > *,
   .page-heading > *,
   .genre-card,
   .steps > li,
@@ -25,20 +24,15 @@
     animation: sakila-entrar var(--motion-entry) var(--motion-ease) backwards;
   }
 
-  .hero__content > h1,
   .page-heading > h1 {
     animation-delay: 60ms;
   }
 
-  .hero__description,
   .page-heading > p:last-child {
     animation-delay: 120ms;
   }
 
-  .hero__actions { animation-delay: 180ms; }
-  .hero__content > .hero__note { animation-delay: 240ms; }
 
-  .hero__visual,
   .empty-state,
   .catalog-filters,
   .cart-summary,

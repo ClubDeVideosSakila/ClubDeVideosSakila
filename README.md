@@ -2,6 +2,16 @@
 
 Aplicación de alquiler de películas con componentes Vue de un solo archivo (.vue), Vite, Node.js y PostgreSQL. Los socios pueden buscar películas, guardar favoritos, reservar ejemplares, devolverlos y consultar su historial. El administrador también puede agregar títulos, retirarlos, restaurarlos y ver las estadísticas globales del club.
 
+## Publicación desde redes distintas
+
+La versión distribuida publica Vue en GitHub Pages, la API en Render y PostgreSQL en Supabase. Sigue [la guía de configuración y migración](docs/publicacion.md) y el [contrato de acceso](docs/contrato-pages.md).
+
+## Entrega de Tecnologías Web I
+
+Consulta el [perfil académico en PDF](docs/perfil/Perfil-Sakila.pdf), los [tres diagramas C4](docs/c4/README.md), el [prototipo para Figma](docs/figma/README.md) y los [resultados y pruebas de calidad](docs/sqa/README.md). Registra los enlaces públicos verificados de Pages y Figma en esta sección y en [los datos del perfil](docs/perfil/datos.json).
+
+La [guía técnica del equipo](docs/guia-tecnica-sakila.md) explica el inicio local y por Wi-Fi, los componentes Vue y el recorrido desde el formulario hasta PostgreSQL.
+
 ## Iniciar en Windows
 
 Necesitas PostgreSQL, npm y Node.js 22.22.2+, 24.15.0+ o 26+. Ejecuta los comandos en la carpeta que contiene `package.json`.
@@ -78,7 +88,7 @@ El alquiler simulado cuesta **Bs 10 por día**, con plazos de **1 a 30 días**. 
 
 ### Cuenta de administrador
 
-Una cuenta administrativa se crea desde la terminal con `npm run admin:crear -- correo@ejemplo.com`. El comando genera una contraseña aleatoria y convierte la cuenta indicada en administradora. Los registros públicos no pueden elegir este rol.
+Una cuenta administrativa se crea desde la terminal con `npm run admin:crear -- correo@ejemplo.com`. El comando crea un administrador con un correo libre y genera una contraseña aleatoria. Si ese correo ya pertenece a un socio, solicita otro. Los registros públicos no pueden elegir este rol.
 
 El enlace **Administración** aparece al iniciar sesión como administrador. Desde allí puedes:
 
@@ -91,7 +101,7 @@ El enlace **Administración** aparece al iniciar sesión como administrador. Des
 
 Al retirar una película, desaparece del catálogo, los carritos y los favoritos; el historial de alquileres se conserva. El total de ejemplares debe cubrir todos los préstamos activos.
 
-Las fichas iniciales proceden de Cinemeta. Los carteles, tráileres, comprobantes PDF y confirmaciones por correo dependen de sus servicios externos y no representan cobros reales.
+Las fichas iniciales proceden de Cinemeta. Los carteles, tráileres y confirmaciones por correo requieren sus respectivos servicios externos. La aplicación genera el comprobante PDF en el navegador. Los cobros son simulados.
 
 Para abrir la versión estática en Live Server, ejecuta `npm run build` y sirve la carpeta `dist/`. Para trabajar con recarga rápida, usa `npm start` en una terminal y `npm run dev:vue` en otra; después abre `http://127.0.0.1:5173`.
 
@@ -113,10 +123,10 @@ La demo utiliza PGlite, una base PostgreSQL compatible almacenada solamente en m
 | --- | --- | --- |
 | Administrador demo | `admin@sakila.test` | Administrador |
 | Socio demo | `socio@sakila.test` | Socio |
-| Contraseña común | `SakilaDemo123` | 10 caracteres |
+| Contraseña común | `SakilaDemo123` | 13 caracteres |
 
 En **Tu cuenta** puedes elegir **Probar como administrador** o **Probar como socio**. Los botones rellenan las credenciales y realizan el inicio de sesión. La cuenta de socio inicia con dos alquileres de ejemplo, uno de ellos ya devuelto.
-https://github.com/SantosMamani14/ClubDeVideosSakila
+
 Los cambios realizados en inventario, cuentas y alquileres duran únicamente mientras el proceso `npm run demo` esté abierto. Al cerrarlo con `Ctrl+C`, PGlite se elimina y la siguiente ejecución vuelve a cargar las cuentas y datos de ejemplo originales. EmailJS está desactivado en esta demo. Para conservar información real, usa `npm start` y configura `DATABASE_URL` con PostgreSQL.
 ## Equipo de Desarrollo (SIS-214 - UCB)
 

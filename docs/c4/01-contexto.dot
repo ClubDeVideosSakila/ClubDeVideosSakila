@@ -1,0 +1,19 @@
+digraph sakila {
+  graph [rankdir=TB, bgcolor="white", nodesep=0.28, ranksep=0.45, pad=0.2, margin=0, fontname="Arial"];
+  node [shape=box, style="rounded,filled", margin="0.12,0.09", color="#647381", fontname="Arial", fontsize=11];
+  edge [fontname="Arial", fontsize=9, color="#526572", fontcolor="#293c45", arrowsize=0.65];
+  v [label="Visitante\nExplora el catálogo y crea una cuenta", fillcolor="#f2eadc", fontcolor="#172933"];
+  s [label="Socio\nReserva, guarda y devuelve", fillcolor="#f2eadc", fontcolor="#172933"];
+  a [label="Administrador\nGestiona fichas, copias y estadísticas", fillcolor="#f2eadc", fontcolor="#172933"];
+  club [label="Club de Videos Sakila\nSistema web de alquileres académicos", fillcolor="#284d5d", fontcolor="white"];
+  c [label="Cinemeta\nFichas por identificador IMDb", fillcolor="#e1e5e8", fontcolor="#172933"];
+  e [label="EmailJS\nEntrega resúmenes por correo", fillcolor="#e1e5e8", fontcolor="#172933"];
+  m [label="Servicios de medios\nCarteles y tráileres", fillcolor="#e1e5e8", fontcolor="#172933"];
+
+  v -> club [label="busca y se registra"];
+  s -> club [label="reserva y devuelve"];
+  a -> club [label="administra"];
+  club -> c [label="solicita fichas HTTPS"];
+  club -> e [label="envía el comprobante"];
+  club -> m [label="solicita imágenes y vídeo"];
+}

@@ -1,0 +1,10 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { gunzipSync } = require('node:zlib');
+const source = fs.readFileSync(path.join(__dirname,'plugin.js'),'utf8');
+const screens = gunzipSync(fs.readFileSync(path.join(__dirname,'composiciones.json.gz'))).toString('utf8');
+const dir = path.join(__dirname,'exportado');
+fs.mkdirSync(dir,{recursive:true});
+const entry = '\nconstruir(' + screens + ').then(() => figma.closePlugin("Prototipo de Sakila creado")).catch(error => figma.closePlugin("Sakila: " + error.message));\n';
+fs.writeFileSync(path.join(dir,'code.js'), source+entry);
+console.log(path.join(dir,'code.js'));

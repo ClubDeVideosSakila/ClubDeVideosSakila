@@ -25,7 +25,7 @@ const club = useClub();
 
     <figure class="hero__visual">
       <picture>
-        <img src="../../assets/images/sakila-cinema.png" width="1536" height="1024" alt="Sala de cine con butacas rojas e iluminación cálida" fetchpriority="high" decoding="async">
+        <img src="../../assets/images/sakila-cinema.webp" width="1536" height="1024" alt="Sala de cine con butacas rojas e iluminación cálida" fetchpriority="high" decoding="async">
       </picture>
       <figcaption class="hero__caption"><span class="hero__caption-line" aria-hidden="true"></span>Apaga el ruido. Enciende el cine.</figcaption>
     </figure>

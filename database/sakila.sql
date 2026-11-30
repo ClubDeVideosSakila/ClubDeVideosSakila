@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS club.sesiones (
   fecha_expiracion timestamptz NOT NULL,
   fecha_creacion timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE club.sesiones ADD COLUMN IF NOT EXISTS reto_pages text;
 CREATE INDEX IF NOT EXISTS sesiones_expiracion ON club.sesiones(fecha_expiracion);
 
 CREATE TABLE IF NOT EXISTS club.peliculas (
